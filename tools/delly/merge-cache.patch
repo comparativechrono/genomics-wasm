@@ -1,0 +1,22 @@
+--- a/src/merge.h
++++ b/src/merge.h
+@@ -792,7 +792,9 @@
+       int32_t const maxTract = 10000;
+       int32_t const trFlank = 200;
+       // Repeat tract key (coordinates, size, period, sequence)
+-      typedef std::tuple<int32_t, int32_t, int32_t, int32_t, std::size_t> TTractKey;
++      // Keep the full allele sequence: a size_t hash is not a unique identity,
++      // particularly on wasm32, and could reuse a different allele's tract.
++      typedef std::tuple<int32_t, int32_t, int32_t, int32_t, std::string> TTractKey;
+       std::map<TTractKey, std::pair<int32_t, int32_t> > tractMemo;
+       for(size_t ci = 0; ci < compVec.size(); ++ci) {
+ 	int32_t rep = compVec[ci][0];
+@@ -827,7 +829,7 @@
+ 	    ts = mn.trStart;
+ 	    te = mn.trEnd;
+ 	  } else {
+-	    TTractKey mk = std::make_tuple(mn.svStart, mn.svEnd, mn.size, mn.trperiod, std::hash<std::string>()(mn.seq));
++	    TTractKey mk = std::make_tuple(mn.svStart, mn.svEnd, mn.size, mn.trperiod, mn.seq);
+ 	    std::map<TTractKey, std::pair<int32_t, int32_t> >::const_iterator mIt = tractMemo.find(mk);
+ 	    if (mIt != tractMemo.end()) {
+ 	      ts = mIt->second.first;

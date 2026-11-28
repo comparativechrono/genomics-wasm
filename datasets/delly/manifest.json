@@ -1,0 +1,98 @@
+{
+  "datasets": {
+    "common": {
+      "observations": {
+        "assemblyAlignments": 8,
+        "cnvAlignments": 79720,
+        "controlAlignments": 22780,
+        "longAlignments": 1417,
+        "shortAlignments": 22819
+      }
+    }
+  },
+  "description": "Wholly synthetic SV junctions, matched reference reads, assembly alignments and complete toy-genome copy-number segments.",
+  "files": {
+    "README.md": {
+      "bytes": 4023,
+      "sha256": "a8a48d453cb991e16a665f614ec6ad24cc1316d1d3c25d6236fd0f15e15cfc44"
+    },
+    "common/assembly.bam": {
+      "bytes": 5221,
+      "sha256": "56c6138a84f7758a0bb209963bf1525e198fd41e6a35b9ed57c799a4f14b223c"
+    },
+    "common/assembly.bam.bai": {
+      "bytes": 248,
+      "sha256": "085f53b8d6d8cbfad266f296c050a3db91fc8b72472a7fa70bcdaf2bbabbc1e1"
+    },
+    "common/cnv.bam": {
+      "bytes": 1669389,
+      "sha256": "b4d4a7a3271659111401532fba50a61618f998ceba5e0cee6262df128d2d02d1"
+    },
+    "common/cnv.bam.bai": {
+      "bytes": 1216,
+      "sha256": "4f1750bbdfe4bb1e06aaf34a953999e1700f805c6af07b43d00eeeedbc50eb6b"
+    },
+    "common/control.bam": {
+      "bytes": 676408,
+      "sha256": "2f2cc529af0c271784604ec15220c2ed705a2317eac9bf994b99b858d0c8383b"
+    },
+    "common/control.bam.bai": {
+      "bytes": 456,
+      "sha256": "3aac483a8a617fc2314fe009e2d1bd4d7e40222f21786a1a02483b7ca1e19dbe"
+    },
+    "common/exclude.tsv": {
+      "bytes": 17,
+      "sha256": "d73dc6d543a7b3eff9bbcacde7fbb7c80eae15f0449917ae29935ca50bc3f928"
+    },
+    "common/long-primary-chr1.bam": {
+      "bytes": 279508,
+      "sha256": "af4ad3321edc632b5c5b5a2be83d52689ea36b5411569aa4fc3a58e69bfaca59"
+    },
+    "common/long-primary-chr1.bam.bai": {
+      "bytes": 432,
+      "sha256": "5ef7784257b0c520bbba38e8e4995ef429f68a34a6e283b4fba02d796a074721"
+    },
+    "common/long.bam": {
+      "bytes": 279507,
+      "sha256": "e6fb2aae70dded34501f71c777d2c0275734962a005faa7d308b14849e751bee"
+    },
+    "common/long.bam.bai": {
+      "bytes": 432,
+      "sha256": "7d9e17f241fa672c6df7e264bb27dc9bf6733f0d6dc31bf5bd868e63eaaa9790"
+    },
+    "common/malformed.bam": {
+      "bytes": 10,
+      "sha256": "d1cf073e6ccbcc97e5b97ea24895636e571c095cfdf58bfc310c02a7bc2d82c6"
+    },
+    "common/reference.fa": {
+      "bytes": 405012,
+      "sha256": "80f70331f3bd49292be115b79a559689919d3eba8d3414c7a008568065f28752"
+    },
+    "common/reference.fa.fai": {
+      "bytes": 45,
+      "sha256": "04745f3f626622a18e080942de5e0abe509e37fd8ecd53303c72dcb286d492ea"
+    },
+    "common/short.bam": {
+      "bytes": 677273,
+      "sha256": "d36e0e68b299f7af0717490f14cb4b07117597e22c0f8c74215b7481fc5c4734"
+    },
+    "common/short.bam.bai": {
+      "bytes": 456,
+      "sha256": "902a724841ff85bc5ebbd64e1aeef09eefbcde9e574dd117bee01df8e89744c3"
+    },
+    "common/truth.json": {
+      "bytes": 1472,
+      "sha256": "0964cf712189606b62e594ff2a4821b36b0b81ad1d1567fec54ee8ac740c7272"
+    }
+  },
+  "license": "CC0-1.0",
+  "regeneration": {
+    "command": "python3 scripts/generate-delly-fixtures.py",
+    "files": {
+      "requirements-dev.txt": "989245313fd89077e9bf7d6b16c25949881408424db07702cb79035d7bbdf485",
+      "scripts/generate-delly-fixtures.py": "4199e3cb852b813f176114e99f59d98d2373020e73c10e41a8ee4a1b00ee6ff1"
+    },
+    "pysam": "0.23.3"
+  },
+  "schema": 1
+}

@@ -1,0 +1,26 @@
+--- a/src/bolog.h
++++ b/src/bolog.h
+@@ -126,16 +126,19 @@
+       }
+     }
+     
++    // A normal density may exceed one, making its Phred score negative.
++    // Keep rounded scores signed: floating-to-unsigned conversion would be
++    // out of range and gives different results on native CPUs and wasm32.
+     // Variant quality
+     double glObs = std::log10(boost::math::pdf(s, mean));
+     glObs = (glObs > SMALLEST_GL) ? glObs : SMALLEST_GL;
+-    uint32_t plVariant = (uint32_t) boost::math::round(-10 * glObs);
+-    uint32_t plPloidy = (uint32_t) boost::math::round(-10 * gl[file_c * MAX_CN + refcn]);
++    int32_t plVariant = (int32_t) boost::math::round(-10 * glObs);
++    int32_t plPloidy = (int32_t) boost::math::round(-10 * gl[file_c * MAX_CN + refcn]);
+     int32_t varqual = plPloidy - plVariant;
+     
+     // GQ
+-    uint32_t plBest = (uint32_t) boost::math::round(-10 * gl[glBest]);
+-    uint32_t plBest2nd = (uint32_t) boost::math::round(-10 * gl[glBest2nd]);
++    int32_t plBest = (int32_t) boost::math::round(-10 * gl[glBest]);
++    int32_t plBest2nd = (int32_t) boost::math::round(-10 * gl[glBest2nd]);
+     gqval[file_c] = plBest2nd - plBest;
+     
+     // Rescale by best genotype

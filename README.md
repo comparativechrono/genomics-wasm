@@ -23,6 +23,7 @@ DESeq2 session retains its R objects until the session is closed.
 | [FreeBayes](tools/freebayes/README.md) | 1.3.6 | Local BAM/SAM variant calling, one process |
 | [SomaticSniper](tools/somaticsniper/README.md) | 1.0.5.0 | Somatic SNVs from matched tumour/normal BAMs, one thread |
 | [LoFreq](tools/lofreq/README.md) | 2.1.5 | Variant calling, indel preparation and the serial somatic workflow |
+| [Delly](tools/delly/README.md) | 2.8.2 | Structural variants and copy-number analysis with `sr`, `lr`, `asm`, `cnv`, `merge` and `filter`; one thread |
 | [BCFtools](tools/hts/README.md) | 1.16 and 1.21, separate builds | VCF/BCF processing with built-in plugins, including `+split-vep`, `+fill-tags` and trio analysis |
 | [SAMtools](tools/hts/README.md) | 1.16 and 1.21, separate builds | Local SAM/BAM/CRAM processing using the matching HTSlib |
 | [HTSlib](tools/hts/README.md) | 1.16 and 1.21, separate builds | `bgzip`, `tabix`, `htsfile`, headers and a static WebAssembly library |
@@ -69,6 +70,13 @@ BCFtools plugins are compiled into each executable and use the upstream
 release; each toolchain is validated against its matching native programs.
 The example supports file uploads, output chaining and binary downloads on
 ordinary static hosting.
+
+Delly has a [structural-variant example](examples/delly/README.md) and
+[JavaScript API](runtime/DELLY.md). It accepts local alignments and reference
+files, retains BCF/CSI outputs for subsequent commands, and provides VCF previews
+and binary downloads. All six commands run serially on ordinary static hosting.
+Validation uses wholly synthetic data; the small complete-genome CNV fixture
+does not establish accuracy or capacity for human whole-genome analysis.
 
 ExpansionHunter and REViewer share a [repeat-analysis example](examples/repeats/README.md)
 and [JavaScript API](runtime/REPEATS.md). The example carries ExpansionHunter's
@@ -179,6 +187,7 @@ bash scripts/build-bwa-mem2.sh all
 bash scripts/build-freebayes.sh all
 bash scripts/build-somaticsniper.sh all
 bash scripts/build-lofreq.sh all
+bash scripts/build-delly.sh all
 python3 scripts/setup-strelka2-python.py
 bash scripts/build-strelka2.sh all
 bash scripts/build-kraken2.sh all
@@ -344,6 +353,25 @@ Repeat with `--engine chromium`, `firefox` and `webkit`. The
 [comparison rules](validation/strelka2/README.md) describe which outputs and
 workflow steps are checked. The original native scripts use the isolated
 interpreter built by `scripts/setup-strelka2-python.py`.
+
+The **Build and validate Delly** workflow checks all six commands against the
+unchanged native program and a native build with the portability patches:
+
+```sh
+python3 -m pip install -r requirements-dev.txt
+python3 scripts/generate-delly-fixtures.py
+python3 scripts/test-delly-identity.py
+node scripts/validate-delly.mjs --engine node
+```
+
+Run these after building Delly, with Emscripten active for the portability tests.
+Repeat validation with `--engine chromium`, `firefox` and `webkit`. Independent
+HTSlib decoding checks variant fields, indexed retrieval, genotypes and
+copy-number outputs; synthetic truth checks are separate from native parity.
+The [comparison rules](validation/delly/README.md) document the tested scope.
+The workflow packages a standalone ZIP only after all engines and the read
+identity, merge-cache and CNV-score regressions pass, then exercises the
+extracted package independently.
 
 The **Build and validate metagenomics tools** workflow checks Kraken2 and
 Bracken against their unchanged native programs:

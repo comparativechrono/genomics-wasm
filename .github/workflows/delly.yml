@@ -1,0 +1,247 @@
+name: Build and validate Delly
+on:
+  push:
+    paths:
+      - '.github/workflows/delly.yml'
+      - 'tools/delly/**'
+      - 'datasets/delly/**'
+      - 'validation/delly/**'
+      - 'examples/delly/**'
+      - 'runtime/delly*.mjs'
+      - 'runtime/DELLY.md'
+      - 'scripts/*delly*'
+      - 'tests/*delly*'
+      - 'runtime/index.mjs'
+      - 'runtime/worker.mjs'
+      - 'runtime/execute.mjs'
+      - 'scripts/setup-emsdk.sh'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'requirements-dev.txt'
+      - 'tests/runtime.test.mjs'
+      - 'tests/fixtures/**'
+      - 'LICENSE'
+  pull_request:
+    paths:
+      - '.github/workflows/delly.yml'
+      - 'tools/delly/**'
+      - 'datasets/delly/**'
+      - 'validation/delly/**'
+      - 'examples/delly/**'
+      - 'runtime/delly*.mjs'
+      - 'runtime/DELLY.md'
+      - 'scripts/*delly*'
+      - 'tests/*delly*'
+      - 'runtime/index.mjs'
+      - 'runtime/worker.mjs'
+      - 'runtime/execute.mjs'
+      - 'scripts/setup-emsdk.sh'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'requirements-dev.txt'
+      - 'tests/runtime.test.mjs'
+      - 'tests/fixtures/**'
+      - 'LICENSE'
+  workflow_dispatch:
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+permissions:
+  contents: read
+concurrency:
+  group: delly-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential clang cmake make git curl gzip xz-utils patch autoconf automake libtool pkg-config
+      - run: python3 -m pip install -r requirements-dev.txt
+      - run: npm ci
+      - name: Test runtimes, comparators and package checks
+        run: |
+          python3 -m unittest discover -s tests -p 'test_delly_*.py'
+          node --test tests/runtime.test.mjs
+      - name: Verify and regenerate pinned Delly inputs
+        run: |
+          python3 scripts/generate-delly-fixtures.py
+          git diff --exit-code -- datasets/delly
+      - name: Install pinned WebAssembly compiler
+        run: bash scripts/setup-emsdk.sh
+      - name: Build unchanged native, patched native and WebAssembly delly
+        run: |
+          source toolchain/emsdk/emsdk_env.sh
+          bash scripts/build-delly.sh all
+      - name: Test Delly runtime with the compiled WebAssembly module
+        run: node --test tests/delly.test.mjs
+      - name: Preserve native identities, merge keys and CNV quality scores
+        run: |
+          source toolchain/emsdk/emsdk_env.sh
+          python3 scripts/test-delly-identity.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: delly-identity
+          path: reports/delly/identity/
+          if-no-files-found: error
+      - name: Compare Node results with unchanged native delly
+        run: node scripts/validate-delly.mjs --engine node
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: delly-validation-node
+          path: reports/delly/node/
+          if-no-files-found: ignore
+      - name: Preserve executable permissions in compiled artifact
+        run: |
+          tar -czf build/delly-compiled.tar.gz \
+            dist/delly build/native/delly build/patched-native/delly
+      - uses: actions/upload-artifact@v4
+        with:
+          name: delly-compiled
+          path: build/delly-compiled.tar.gz
+          if-no-files-found: error
+          retention-days: 14
+  browsers:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install -r requirements-dev.txt
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: delly-compiled
+          path: build
+      - run: tar -xzf build/delly-compiled.tar.gz
+      - name: Compare browser results with unchanged native delly
+        run: node scripts/validate-delly.mjs --engine ${{ matrix.browser }}
+      - name: Exercise Delly workflows, uploads, downloads and cancellation
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: node scripts/test-delly-demo.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: delly-validation-${{ matrix.browser }}
+          path: reports/delly/${{ matrix.browser }}/
+          if-no-files-found: ignore
+  release-gate:
+    needs: [build, browsers]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Require every native and browser comparison
+        env:
+          BUILD_RESULT: ${{ needs.build.result }}
+          BROWSER_RESULT: ${{ needs.browsers.result }}
+        run: test "$BUILD_RESULT" = success && test "$BROWSER_RESULT" = success
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: delly-compiled
+          path: build
+      - run: tar -xzf build/delly-compiled.tar.gz
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: delly-validation-*
+          path: build/delly-validation-artifacts
+      - name: Collect native comparison reports and raw evidence
+        run: |
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          import shutil
+          base = Path('build/delly-validation-artifacts')
+          for engine in ('node', 'chromium', 'firefox', 'webkit'):
+              source = base / f'delly-validation-{engine}'
+              if not (source / 'summary-delly-all.json').is_file():
+                  raise RuntimeError(f'Missing {engine} validation summary')
+              shutil.copytree(source, Path('reports/delly') / engine, dirs_exist_ok=True)
+          PYTHON
+      - name: Install independent BCF reader
+        run: python3 -m pip install -r requirements-dev.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: delly-identity
+          path: reports/delly/identity
+      - name: Assemble package from pinned sources and verified evidence
+        run: |
+          reports=()
+          for engine in node chromium firefox webkit; do
+            reports+=(--validation-report "reports/delly/$engine/summary-delly-all.json")
+          done
+          python3 scripts/package-delly.py --output releases \
+            --identity-report reports/delly/identity/summary.json "${reports[@]}"
+      - name: Install browsers for independent package tests
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium firefox webkit
+      - name: Verify and exercise standalone ZIP independently
+        run: |
+          set -euo pipefail
+          task_root="$PWD"
+          archive="releases/delly-2.8.2-wasm.zip"
+          filename="$(basename "$archive")"
+          stem="${filename%.zip}"
+          (cd releases && sha256sum -c "$filename.sha256")
+          package_root="$(mktemp -d)"
+          python3 -m zipfile -e "$archive" "$package_root"
+          (
+            cd "$package_root/$stem"
+            sha256sum -c SHA256SUMS
+            npm ci
+            python3 -m pip install -r requirements-dev.txt
+            npm test
+            node scripts/test-delly-package.mjs
+            for engine in chromium firefox webkit; do
+              BROWSER="$engine" \
+                DELLY_DEMO_REPORT="$task_root/reports/delly/packages/$engine" \
+                node scripts/test-delly-demo.mjs
+            done
+          )
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: delly-package-validation
+          path: reports/delly/packages/
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: delly-package
+          path: |
+            releases/delly-2.8.2-wasm.zip
+            releases/delly-2.8.2-wasm.zip.sha256
+          if-no-files-found: error
+          retention-days: 30

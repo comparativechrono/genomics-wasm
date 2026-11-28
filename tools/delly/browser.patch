@@ -1,0 +1,116 @@
+--- a/src/threadpool.h
++++ b/src/threadpool.h
+@@ -1,81 +1,23 @@
+ #ifndef THREADPOOL_H
+ #define THREADPOOL_H
+ 
+-#include <vector>
+-#include <string>
+-#include <thread>
+ #include <future>
+-#include <queue>
+-#include <atomic>
+ #include <functional>
+-#include <algorithm>
++#include <utility>
+ 
+ namespace torali {
+-
++  // Execute every submitted upstream job immediately. packaged_task retains
++  // the original future/exception contract, without constructing a worker.
+   struct ThreadPool {
+-    bool stop;
+-    std::atomic<size_t> active;
+-    std::size_t maxQueueSize;
+-    std::vector<std::thread> workers;
+-    std::queue<std::function<void()>> tasks;
+-    std::mutex queue_mutex;
+-    std::condition_variable condition;
+-    std::condition_variable condition_finished;
+-    std::condition_variable condition_producer;
+-
+-    ThreadPool(size_t numThreads, std::size_t maxQ = 0) : stop(false), active(0), maxQueueSize(maxQ ? maxQ : numThreads * 4) {
+-      for (size_t i = 0; i < numThreads; ++i) {
+-	workers.emplace_back([this]() {
+-	  for (;;) {
+-	    std::function<void()> task;
+-	    {
+-	      std::unique_lock<std::mutex> lock(queue_mutex);
+-	      condition.wait(lock, [this]() { return stop || !tasks.empty(); });
+-	      if (stop && tasks.empty()) return;
+-	      task = std::move(tasks.front());
+-	      tasks.pop();
+-	      ++active;
+-	      condition_producer.notify_one();
+-	    }
+-	    task();
+-	    {
+-	      std::unique_lock<std::mutex> lock(queue_mutex);
+-	      --active;
+-	      condition_finished.notify_all();
+-	    }
+-	  }
+-	});
+-      }
+-    }
+-
++    explicit ThreadPool(std::size_t, std::size_t = 0) {}
+     template<class F>
+     std::future<void> enqueue(F&& f) {
+-      auto task = std::make_shared<std::packaged_task<void()>>(std::forward<F>(f));
+-      std::future<void> res = task->get_future();
+-      {
+-	std::unique_lock<std::mutex> lock(queue_mutex);
+-	condition_producer.wait(lock, [this]() { return stop || tasks.size() < maxQueueSize; });
+-	tasks.emplace([task]() { (*task)(); });
+-      }
+-      condition.notify_one();
+-      return res;
++      std::packaged_task<void()> task(std::forward<F>(f));
++      std::future<void> result = task.get_future();
++      task();
++      return result;
+     }
+-
+-    void waitAll() {
+-      std::unique_lock<std::mutex> lock(queue_mutex);
+-      condition_finished.wait(lock, [this]() { return tasks.empty() && active == 0; });
+-    }
+-
+-    ~ThreadPool() {
+-      {
+-	std::unique_lock<std::mutex> lock(queue_mutex);
+-	stop = true;
+-      }
+-      condition.notify_all();
+-      for (std::thread& worker : workers) worker.join();
+-    }
++    void waitAll() {}
+   };
+-
+ }
+-
+ #endif
+--- a/src/delly.h
++++ b/src/delly.h
+@@ -213,7 +213,7 @@
+       ("genome,g", boost::program_options::value<boost::filesystem::path>(&c.genome), "genome fasta file")
+       ("exclude,x", boost::program_options::value<boost::filesystem::path>(&c.exclude), "file with regions to exclude")
+       ("outfile,o", boost::program_options::value<boost::filesystem::path>(&c.outfile), "BCF output file")
+-      ("threads,h", boost::program_options::value<uint32_t>(&c.maxThreads)->default_value(4), "number of threads")
++      ("threads,h", boost::program_options::value<uint32_t>(&c.maxThreads)->default_value(1), "number of threads (this build requires 1)")
+       ;
+     
+     boost::program_options::options_description disc("Discovery options");
+@@ -279,7 +279,10 @@
+     }
+ 
+     // Check threads
+-    c.maxThreads = std::min<std::size_t>(std::max<std::size_t>(1, c.maxThreads), std::thread::hardware_concurrency() ? std::thread::hardware_concurrency() : 1);
++    if (c.maxThreads != 1) {
++      std::cerr << "This serial Delly build requires --threads 1." << std::endl;
++      return 1;
++    }
+     
+     // Dump PE and SR support?
+     if (vm.count("dump")) c.hasDumpFile = true;
