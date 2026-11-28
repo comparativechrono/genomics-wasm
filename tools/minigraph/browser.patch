@@ -1,0 +1,286 @@
+--- a/kthread.c
++++ b/kthread.c
+@@ -1,159 +1,29 @@
+-#include <pthread.h>
+-#include <stdlib.h>
+-#include <limits.h>
+-#include <stdint.h>
++/* SPDX-License-Identifier: MIT
++ * Sequential kthread callback implementation. All work and pipeline stages
++ * execute; no graph, alignment or scoring algorithms are replaced.
++ */
++#include <stddef.h>
+ #include "kthread.h"
+ 
+-#if (defined(WIN32) || defined(_WIN32)) && defined(_MSC_VER)
+-#define __sync_fetch_and_add(ptr, addend)     _InterlockedExchangeAdd((void*)ptr, addend)
+-#endif
+-
+-/************
+- * kt_for() *
+- ************/
+-
+-struct kt_for_t;
+-
+-typedef struct {
+-	struct kt_for_t *t;
+-	long i;
+-} ktf_worker_t;
+-
+-typedef struct kt_for_t {
+-	int n_threads;
+-	long n;
+-	ktf_worker_t *w;
+-	void (*func)(void*,long,int);
+-	void *data;
+-} kt_for_t;
+-
+-static inline long steal_work(kt_for_t *t)
++void kt_for(int n_threads, void (*func)(void *, long, int), void *data, long n)
+ {
+-	int i, min_i = -1;
+-	long k, min = LONG_MAX;
+-	for (i = 0; i < t->n_threads; ++i)
+-		if (min > t->w[i].i) min = t->w[i].i, min_i = i;
+-	k = __sync_fetch_and_add(&t->w[min_i].i, t->n_threads);
+-	return k >= t->n? -1 : k;
++    long i;
++    (void)n_threads;
++    for (i = 0; i < n; ++i) func(data, i, 0);
+ }
+ 
+-static void *ktf_worker(void *data)
++void kt_pipeline(int n_threads, void *(*func)(void *, int, void *),
++                 void *shared_data, int n_steps)
+ {
+-	ktf_worker_t *w = (ktf_worker_t*)data;
+-	long i;
+-	for (;;) {
+-		i = __sync_fetch_and_add(&w->i, w->t->n_threads);
+-		if (i >= w->t->n) break;
+-		w->t->func(w->t->data, i, w - w->t->w);
+-	}
+-	while ((i = steal_work(w->t)) >= 0)
+-		w->t->func(w->t->data, i, w - w->t->w);
+-	pthread_exit(0);
++    (void)n_threads;
++    if (n_steps < 1) return;
++    for (;;) {
++        int step;
++        void *data = func(shared_data, 0, NULL);
++        if (data == NULL) return;
++        for (step = 1; step < n_steps; ++step) {
++            data = func(shared_data, step, data);
++            if (data == NULL && step < n_steps - 1) return;
++        }
++    }
+ }
+-
+-void kt_for(int n_threads, void (*func)(void*,long,int), void *data, long n)
+-{
+-	if (n_threads > 1) {
+-		int i;
+-		kt_for_t t;
+-		pthread_t *tid;
+-		t.func = func, t.data = data, t.n_threads = n_threads, t.n = n;
+-		t.w = (ktf_worker_t*)calloc(n_threads, sizeof(ktf_worker_t));
+-		tid = (pthread_t*)calloc(n_threads, sizeof(pthread_t));
+-		for (i = 0; i < n_threads; ++i)
+-			t.w[i].t = &t, t.w[i].i = i;
+-		for (i = 0; i < n_threads; ++i) pthread_create(&tid[i], 0, ktf_worker, &t.w[i]);
+-		for (i = 0; i < n_threads; ++i) pthread_join(tid[i], 0);
+-		free(tid); free(t.w);
+-	} else {
+-		long j;
+-		for (j = 0; j < n; ++j) func(data, j, 0);
+-	}
+-}
+-
+-/*****************
+- * kt_pipeline() *
+- *****************/
+-
+-struct ktp_t;
+-
+-typedef struct {
+-	struct ktp_t *pl;
+-	int64_t index;
+-	int step;
+-	void *data;
+-} ktp_worker_t;
+-
+-typedef struct ktp_t {
+-	void *shared;
+-	void *(*func)(void*, int, void*);
+-	int64_t index;
+-	int n_workers, n_steps;
+-	ktp_worker_t *workers;
+-	pthread_mutex_t mutex;
+-	pthread_cond_t cv;
+-} ktp_t;
+-
+-static void *ktp_worker(void *data)
+-{
+-	ktp_worker_t *w = (ktp_worker_t*)data;
+-	ktp_t *p = w->pl;
+-	while (w->step < p->n_steps) {
+-		// test whether we can kick off the job with this worker
+-		pthread_mutex_lock(&p->mutex);
+-		for (;;) {
+-			int i;
+-			// test whether another worker is doing the same step
+-			for (i = 0; i < p->n_workers; ++i) {
+-				if (w == &p->workers[i]) continue; // ignore itself
+-				if (p->workers[i].step <= w->step && p->workers[i].index < w->index)
+-					break;
+-			}
+-			if (i == p->n_workers) break; // no workers with smaller indices are doing w->step or the previous steps
+-			pthread_cond_wait(&p->cv, &p->mutex);
+-		}
+-		pthread_mutex_unlock(&p->mutex);
+-
+-		// working on w->step
+-		w->data = p->func(p->shared, w->step, w->step? w->data : 0); // for the first step, input is NULL
+-
+-		// update step and let other workers know
+-		pthread_mutex_lock(&p->mutex);
+-		w->step = w->step == p->n_steps - 1 || w->data? (w->step + 1) % p->n_steps : p->n_steps;
+-		if (w->step == 0) w->index = p->index++;
+-		pthread_cond_broadcast(&p->cv);
+-		pthread_mutex_unlock(&p->mutex);
+-	}
+-	pthread_exit(0);
+-}
+-
+-void kt_pipeline(int n_threads, void *(*func)(void*, int, void*), void *shared_data, int n_steps)
+-{
+-	ktp_t aux;
+-	pthread_t *tid;
+-	int i;
+-
+-	if (n_threads < 1) n_threads = 1;
+-	aux.n_workers = n_threads;
+-	aux.n_steps = n_steps;
+-	aux.func = func;
+-	aux.shared = shared_data;
+-	aux.index = 0;
+-	pthread_mutex_init(&aux.mutex, 0);
+-	pthread_cond_init(&aux.cv, 0);
+-
+-	aux.workers = (ktp_worker_t*)calloc(n_threads, sizeof(ktp_worker_t));
+-	for (i = 0; i < n_threads; ++i) {
+-		ktp_worker_t *w = &aux.workers[i];
+-		w->step = 0; w->pl = &aux; w->data = 0;
+-		w->index = aux.index++;
+-	}
+-
+-	tid = (pthread_t*)calloc(n_threads, sizeof(pthread_t));
+-	for (i = 0; i < n_threads; ++i) pthread_create(&tid[i], 0, ktp_worker, &aux.workers[i]);
+-	for (i = 0; i < n_threads; ++i) pthread_join(tid[i], 0);
+-	free(tid); free(aux.workers);
+-
+-	pthread_mutex_destroy(&aux.mutex);
+-	pthread_cond_destroy(&aux.cv);
+-}
+--- a/main.c
++++ b/main.c
+@@ -100,7 +100,7 @@
+ 	mg_mapopt_t opt;
+ 	mg_idxopt_t ipt;
+ 	mg_ggopt_t gpt;
+-	int i, c, ret, n_threads = 4;
++	int i, c, ret, n_threads = 1;
+ 	char *s;
+ 	FILE *fp_help = stderr;
+ 	gfa_t *g;
+@@ -129,7 +129,7 @@
+ 	while ((c = ketopt(&o, argc, argv, 1, opt_str, long_options)) >= 0) {
+ 		if (c == 'w') ipt.w = atoi(o.arg);
+ 		else if (c == 'k') ipt.k = atoi(o.arg);
+-		else if (c == 't') n_threads = atoi(o.arg);
++		else if (c == 't') n_threads = minigraph_port_threads(o.arg);
+ 		else if (c == 'f') opt.occ_max1_frac = atof(o.arg);
+ 		else if (c == 'g') opt.max_gap = mm_parse_num(o.arg);
+ 		else if (c == 'F') opt.max_frag_len = mm_parse_num(o.arg);
+--- a/miniwfa.c
++++ b/miniwfa.c
+@@ -215,13 +215,14 @@
+ 	const char *ts_ = ts + 1;
+ 	const char *qs_ = qs + d + 1;
+ 	while (1) {
+-		uint64_t x = *(uint64_t*)(ts_ + k); // warning: unaligned memory access
+-		uint64_t y = *(uint64_t*)(qs_ + k);
++		uint64_t x, y;
++		memcpy(&x, ts_ + k, sizeof(x));
++		memcpy(&y, qs_ + k, sizeof(y));
+ 		cmp = x ^ y;
+ 		if (cmp == 0) k += 8;
+ 		else break;
+ 	}
+-	k += __builtin_ctzl(cmp) >> 3;
++	k += __builtin_ctzll(cmp) >> 3;
+ 	return k;
+ }
+ 
+--- a/gfa-ed.c
++++ b/gfa-ed.c
+@@ -313,14 +313,15 @@
+ #else
+ 	uint64_t cmp = 0;
+ 	while (k + 7 < max_k) {
+-		uint64_t x = *(uint64_t*)(ts_ + k); // warning: unaligned memory access
+-		uint64_t y = *(uint64_t*)(qs_ + k);
++		uint64_t x, y;
++		memcpy(&x, ts_ + k, sizeof(x));
++		memcpy(&y, qs_ + k, sizeof(y));
+ 		cmp = x ^ y;
+ 		if (cmp == 0) k += 8;
+ 		else break;
+ 	}
+ 	if (cmp)
+-		k += __builtin_ctzl(cmp) >> 3; // on x86, this is done via the BSR instruction: https://www.felixcloutier.com/x86/bsr
++		k += __builtin_ctzll(cmp) >> 3; // on x86, this is done via the BSR instruction: https://www.felixcloutier.com/x86/bsr
+ 	else if (k + 7 >= max_k)
+ 		while (k < max_k && *(ts_ + k) == *(qs_ + k)) // use this for generic CPUs. It is slightly faster than the unoptimized version
+ 			++k;
+@@ -582,7 +583,7 @@
+ 		if (z->opt->i_term > 0 && r->n_iter > z->opt->i_term) break;
+ 		++z->s;
+ 		if (gfa_ed_dbg >= 1) {
+-			printf("[%s] dist=%d, n=%d, n_intv=%ld, n_tb=%ld\n", __func__, z->s, z->n_a, z->buf.intv.n, z->buf.t.n);
++			printf("[%s] dist=%d, n=%d, n_intv=%zu, n_tb=%zu\n", __func__, z->s, z->n_a, z->buf.intv.n, z->buf.t.n);
+ 			if (gfa_ed_dbg == 2) gwf_ed_print_diag(z->g, z->n_a, z->a);
+ 			if (gfa_ed_dbg == 3) gwf_ed_print_intv(z->buf.intv.n, z->buf.intv.a);
+ 		}
+--- a/kalloc.c
++++ b/kalloc.c
+@@ -219,6 +219,6 @@
+ {
+ 	km_stat_t st;
+ 	km_stat(km, &st);
+-	fprintf(stderr, "[km_stat] cap=%ld, avail=%ld, largest=%ld, n_core=%ld, n_block=%ld\n",
++	fprintf(stderr, "[km_stat] cap=%zu, avail=%zu, largest=%zu, n_core=%zu, n_block=%zu\n",
+ 			st.capacity, st.available, st.largest, st.n_blocks, st.n_cores);
+ }
+--- a/map-algo.c
++++ b/map-algo.c
+@@ -482,7 +482,7 @@
+ 	if (b->km) {
+ 		km_stat(b->km, &kmst);
+ 		if (mg_dbg_flag & MG_DBG_QNAME)
+-			fprintf(stderr, "QM\t%s\t%d\tcap=%ld,nCore=%ld,largest=%ld\n", qname, qlen_sum, kmst.capacity, kmst.n_cores, kmst.largest);
++			fprintf(stderr, "QM\t%s\t%d\tcap=%zu,nCore=%zu,largest=%zu\n", qname, qlen_sum, kmst.capacity, kmst.n_cores, kmst.largest);
+ 		if (kmst.n_blocks != kmst.n_cores) {
+ 			fprintf(stderr, "[E::%s] memory leak at %s\n", __func__, qname);
+ 			abort();
+--- a/lchain.c
++++ b/lchain.c
+@@ -358,7 +358,7 @@
+ 		if (mmax_f < max_f) mmax_f = max_f;
+ 		if (max_rmq_size < krmq_size(head, root)) max_rmq_size = krmq_size(head, root);
+ 	}
+-	if (mg_dbg_flag & MG_DBG_LC_PROF) fprintf(stderr, "LP\tn_iter=%ld\tmmax_f=%d\trmq_size=%d\tmp_max=%ld\n", (long)n_iter, mmax_f, max_rmq_size, mp->max);
++	if (mg_dbg_flag & MG_DBG_LC_PROF) fprintf(stderr, "LP\tn_iter=%ld\tmmax_f=%d\trmq_size=%d\tmp_max=%zu\n", (long)n_iter, mmax_f, max_rmq_size, mp->max);
+ 	km_destroy(mem_mp);
+ 
+ 	u = mg_chain_backtrack(km, n, f, p, v, t, min_cnt, min_sc, max_drop, 0, &n_u, &n_v);

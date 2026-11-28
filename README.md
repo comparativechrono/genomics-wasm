@@ -2,7 +2,7 @@
 
 Sequence trimming, DNA and RNA alignment, gene counting, transcript assembly,
 quantification, single-cell preprocessing, coverage, variant calling, metagenomics,
-genotype analysis, repeat sizing and visualization, peak calling, primer design
+genotype analysis, pangenome graphs, repeat sizing and visualization, peak calling, primer design
 and differential expression tools
 for web browsers and Node.js. The repository includes independent packages,
 JavaScript APIs, and tests against the corresponding native programs.
@@ -43,6 +43,7 @@ DESeq2 session retains its R objects until the session is closed.
 | [Cutadapt](tools/cutadapt/README.md) | 5.2 | Adapter and quality trimming, read filtering, paired and single reads, one thread |
 | [HISAT2](tools/hisat2/README.md) | 2.2.2 | Small-index building and spliced RNA alignment, one thread |
 | [minimap2](tools/minimap2/README.md) | 2.31 | Indexing and alignment, including spliced RNA modes, one thread |
+| [minigraph](tools/minigraph/README.md) | 0.21 | Regional graph construction, graph mapping with base alignment, and assembly paths through bubbles; one thread |
 | [kallisto](tools/kallisto/README.md) | 0.52.0 | Transcript indexing and bulk RNA-seq quantification, one thread |
 | [Salmon](tools/salmon/README.md) | 2.8.0 | Transcript indexing and bulk RNA-seq quantification, real worker threads and shared memory |
 | [featureCounts](tools/featurecounts/README.md) | 2.1.1 | Gene and exon counts from SAM/BAM, real worker threads |
@@ -53,6 +54,13 @@ DESeq2 session retains its R objects until the session is closed.
 See the individual tool documentation for supported features, build changes,
 licences and limitations. Whole-genome performance is not established by the
 small validation fixtures.
+
+minigraph has a [pangenome example](examples/minigraph/README.md) and
+[JavaScript API](runtime/MINIGRAPH.md). It constructs regional structural-variation
+graphs from assemblies and maps sequences to existing graphs, with downloadable
+rGFA and GAF results. It runs locally in disposable workers on ordinary static
+hosting. These small graph workflows do not establish whole-human pangenome
+capacity.
 
 BCFtools, SAMtools and HTSlib have a shared [browser example](examples/hts/README.md)
 and [JavaScript API](runtime/HTS.md), with separate 1.16 and 1.21 bundles.

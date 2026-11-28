@@ -1,0 +1,19 @@
+minigraph 0.21 (r606), Heng Li and contributors
+https://github.com/lh3/minigraph
+MIT license: LICENSE.txt. The exact source archive accompanies this package.
+Its bundled klib headers retain their original MIT notices in that archive.
+The Windows-only gettimeofday implementation in sys.c retains its own
+permissive notice in the source archive; it is not compiled for WebAssembly.
+
+zlib 1.3.1, Jean-loup Gailly and Mark Adler
+https://zlib.net
+zlib license: LICENSE.zlib, copied from the exact dependency source archive.
+
+Emscripten 3.1.64
+https://github.com/emscripten-core/emscripten
+MIT / University of Illinois/NCSA: LICENSE.emscripten.
+
+The browser compatibility patch and build glue are provided under the
+repository's MIT license. Upstream minigraph auxiliary k8 JavaScript tools
+are included in the source archive, but are not executable browser commands
+in this package. No separate gfatools executable is bundled.

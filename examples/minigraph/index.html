@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Minigraph in the browser</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><h1>Minigraph <span id="version"></span></h1><p>Build regional pangenome graphs and map sequences to them.</p></header>
+<main>
+  <p>Minigraph runs locally in this tab. Uploaded sequences stay on this computer. Reloading clears the workspace.</p>
+  <section aria-labelledby="files-heading">
+    <h2 id="files-heading">1. Load sequences or a graph</h2>
+    <button id="load-data" type="button" disabled>Load synthetic example</button>
+    <p id="data-description" class="hint">A deterministic regional graph and simulated sequences, with no human-derived data.</p>
+    <label for="upload">Add FASTA, FASTQ or GFA files (plain or gzip)</label><input id="upload" type="file" multiple disabled>
+    <label for="upload-folder">Add a folder</label><input id="upload-folder" type="file" webkitdirectory multiple disabled>
+    <p class="hint">Folder paths are retained. Use the displayed relative paths in the command below.</p>
+    <ul id="files"><li>No files loaded.</li></ul>
+    <button id="clear" type="button" disabled>Clear files</button>
+  </section>
+  <form id="command-form"><fieldset id="controls" disabled>
+    <legend>2. Construct or query a graph</legend>
+    <label>Operation<select id="command"></select></label>
+    <p id="command-description" class="hint"></p>
+    <label>Reference FASTA or target GFA<input id="target-file" type="text" spellcheck="false"></label>
+    <label for="query-files">Query sequence filenames (JSON array, in order)</label>
+    <textarea id="query-files" rows="3" spellcheck="false">[]</textarea>
+    <p class="hint">Graph construction adds assemblies in this order. Mapping accepts one or more FASTA or FASTQ files.</p>
+    <div class="row">
+      <label>Save standard output as<input id="output-file" type="text" spellcheck="false" value="constructed.gfa"></label>
+      <label>Time limit (seconds)<input id="timeout" type="number" min="1" max="3600" step="1" value="300" required></label>
+    </div>
+    <label for="arguments">Arguments (JSON array, without the program name)</label>
+    <textarea id="arguments" rows="7" spellcheck="false">[]</textarea>
+    <p class="hint">Changing the operation or input fields refreshes these arguments. Edit them for custom commands. Each entry is passed literally; shell redirects such as <code>&gt;</code> are not supported. Results are captured from standard output.</p>
+    <button id="run" type="submit">Run minigraph</button>
+  </fieldset></form>
+  <button id="cancel" type="button" disabled>Cancel</button>
+  <p id="status" role="status" aria-live="polite">Loading controls…</p>
+  <section aria-labelledby="results-heading">
+    <h2 id="results-heading">3. Inspect and download results</h2>
+    <p class="hint">A new command replaces previous results. Text previews show at most 100,000 bytes; downloads contain the complete original bytes.</p>
+    <pre id="preview">No output yet.</pre><div id="downloads"></div>
+    <button id="use-graph" type="button" disabled>Map to this graph</button>
+    <h3>Diagnostics</h3><pre id="stderr">No output yet.</pre>
+    <div id="stream-downloads"></div>
+  </section>
+  <p class="hint">Start with regional graphs and selected sequences. Minigraph focuses on structural variation; these examples do not establish whole-human pangenome capacity. This build runs one command at a time with one computational thread.</p>
+  <p><a href="README.md">Demo instructions</a> · <a href="../../runtime/MINIGRAPH.md">JavaScript API</a> · <a href="../../datasets/minigraph/README.md">Synthetic data</a> · <a href="../../tools/minigraph/README.md">Build details</a></p>
+</main>
+<script type="module" src="app.mjs"></script>
+</body>
+</html>

@@ -87,6 +87,9 @@ directory under `tools/`.
   The package includes the complete source and thermodynamic parameters,
   the component licences and Emscripten notices.
 - minimap2: Heng Li and contributors; MIT. Source: https://github.com/lh3/minimap2
+- minigraph: Heng Li and contributors; MIT. Source: https://github.com/lh3/minigraph
+  Its standalone package includes the pinned upstream source, portability patch,
+  zlib source and licence, and Emscripten runtime notices.
 - kallisto: Nicolas Bray, Harold Pimentel, Páll Melsted, Lior Pachter and
   contributors; BSD-2-Clause. Source: https://github.com/pachterlab/kallisto
   Its package includes Bifrost and its bundled components, pinned zlib, their

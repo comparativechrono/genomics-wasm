@@ -1,0 +1,643 @@
+{
+  "schema": 1,
+  "datasets": [
+    "minigraph"
+  ],
+  "tools": {
+    "minigraph": {
+      "datasets": [
+        "minigraph"
+      ],
+      "runtime": [
+        "runtime/index.mjs",
+        "runtime/execute.mjs",
+        "runtime/worker.mjs",
+        "runtime/minigraph.mjs"
+      ],
+      "fixtureInputs": [
+        "combined.fa",
+        "deletion.fa",
+        "empty.fa",
+        "graph.gfa",
+        "graph.gfa.gz",
+        "insertion.fa",
+        "insertion.fa.gz",
+        "noisy.fa",
+        "queries.fa",
+        "queries.fa.gz",
+        "reference.fa",
+        "reverse.fa"
+      ],
+      "cases": [
+        {
+          "id": "version",
+          "runner": "minigraph",
+          "args": [
+            "--version"
+          ],
+          "outputs": [
+            "result.txt"
+          ],
+          "stdoutFile": "result.txt",
+          "kind": "success",
+          "executions": [
+            "native",
+            "patched-native",
+            "wasm"
+          ],
+          "comparisons": [
+            "native-contract",
+            "patched-native",
+            "wasm"
+          ],
+          "artifacts": [
+            {
+              "path": "result.txt",
+              "kind": "text",
+              "required": [
+                "0.21-r606"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "graph-base",
+          "runner": "minigraph",
+          "args": [
+            "-cxasm",
+            "-t1",
+            "graph.gfa",
+            "queries.fa"
+          ],
+          "outputs": [
+            "result.txt"
+          ],
+          "stdoutFile": "result.txt",
+          "kind": "success",
+          "executions": [
+            "native",
+            "patched-native",
+            "wasm"
+          ],
+          "comparisons": [
+            "native-contract",
+            "patched-native",
+            "wasm"
+          ],
+          "artifacts": [
+            {
+              "path": "result.txt",
+              "kind": "gaf"
+            }
+          ]
+        },
+        {
+          "id": "graph-chaining",
+          "runner": "minigraph",
+          "args": [
+            "-xasm",
+            "-t1",
+            "graph.gfa",
+            "queries.fa"
+          ],
+          "outputs": [
+            "result.txt"
+          ],
+          "stdoutFile": "result.txt",
+          "kind": "success",
+          "executions": [
+            "native",
+            "patched-native",
+            "wasm"
+          ],
+          "comparisons": [
+            "native-contract",
+            "patched-native",
+            "wasm"
+          ],
+          "artifacts": [
+            {
+              "path": "result.txt",
+              "kind": "gaf",
+              "baseAlignment": false
+            }
+          ],
+          "effect": "graph-base"
+        },
+        {
+          "id": "graph-gzip",
+          "runner": "minigraph",
+          "args": [
+            "-cxasm",
+            "-t1",
+            "graph.gfa.gz",
+            "queries.fa.gz"
+          ],
+          "outputs": [
+            "result.txt"
+          ],
+          "stdoutFile": "result.txt",
+          "kind": "success",
+          "executions": [
+            "native",
+            "patched-native",
+            "wasm"
+          ],
+          "comparisons": [
+            "native-contract",
+            "patched-native",
+            "wasm"
+          ],
+          "artifacts": [
+            {
+              "path": "result.txt",
+              "kind": "gaf"
+            }
+          ],
+          "equivalentTo": "graph-base"
+        },
+        {
+          "id": "graph-stdin",
+          "runner": "minigraph",
+          "args": [
+            "-cxasm",
+            "-t1",
+            "graph.gfa",
+            "-"
+          ],
+          "outputs": [
+            "result.txt"
+          ],
+          "stdoutFile": "result.txt",
+          "kind": "success",
+          "executions": [
+            "native",
+            "patched-native",
+            "wasm"
+          ],
+          "comparisons": [
+            "native-contract",
+            "patched-native",
+            "wasm"
+          ],
+          "artifacts": [
+            {
+              "path": "result.txt",
+              "kind": "gaf"
+            }
+          ],
+          "stdinFile": "queries.fa",
+          "equivalentTo": "graph-base"
+        },
+        {
+          "id": "linear-word-boundaries",
+          "runner": "minigraph",
+          "args": [
+            "-cxasm",
+            "-t1",
+            "reference.fa",
+            "noisy.fa"
+          ],
+          "outputs": [
+            "result.txt"
+          ],
+          "stdoutFile": "result.txt",
+          "kind": "success",
+          "executions": [
+            "native",
+            "patched-native",
+            "wasm"
+          ],
+          "comparisons": [
+            "native-contract",
+            "patched-native",
+            "wasm"
+          ],
+          "artifacts": [
+            {
+              "path": "result.txt",
+              "kind": "gaf",
+              "queries": [
+                "noisy"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "construct",
+          "runner": "minigraph",
+          "args": [
+            "-cxggs",
+            "-l10k",
+            "-t1",
+            "reference.fa",
+            "insertion.fa",
+            "deletion.fa"
+          ],
+          "outputs": [
+            "result.txt"
+          ],
+          "stdoutFile": "result.txt",
+          "kind": "success",
+          "executions": [
+            "native",
+            "patched-native",
+            "wasm"
+          ],
+          "comparisons": [
+            "native-contract",
+            "patched-native",
+            "wasm"
+          ],
+          "artifacts": [
+            {
+              "path": "result.txt",
+              "kind": "gfa"
+            }
+          ]
+        },
+        {
+          "id": "construct-gzip",
+          "runner": "minigraph",
+          "args": [
+            "-cxggs",
+            "-l10k",
+            "-t1",
+            "reference.fa",
+            "insertion.fa.gz",
+            "deletion.fa"
+          ],
+          "outputs": [
+            "result.txt"
+          ],
+          "stdoutFile": "result.txt",
+          "kind": "success",
+          "executions": [
+            "native",
+            "patched-native",
+            "wasm"
+          ],
+          "comparisons": [
+            "native-contract",
+            "patched-native",
+            "wasm"
+          ],
+          "artifacts": [
+            {
+              "path": "result.txt",
+              "kind": "gfa"
+            }
+          ],
+          "equivalentTo": "construct"
+        },
+        {
+          "id": "map-constructed",
+          "runner": "minigraph",
+          "args": [
+            "-cxasm",
+            "-t1",
+            "built.gfa",
+            "queries.fa"
+          ],
+          "outputs": [
+            "result.txt"
+          ],
+          "stdoutFile": "result.txt",
+          "kind": "success",
+          "executions": [
+            "native",
+            "patched-native",
+            "wasm"
+          ],
+          "comparisons": [
+            "native-contract",
+            "patched-native",
+            "wasm"
+          ],
+          "artifacts": [
+            {
+              "path": "result.txt",
+              "kind": "gaf"
+            }
+          ],
+          "inputsFrom": [
+            {
+              "case": "construct",
+              "path": "result.txt",
+              "as": "built.gfa"
+            }
+          ]
+        },
+        {
+          "id": "call-reference",
+          "runner": "minigraph",
+          "args": [
+            "-cxasm",
+            "--call",
+            "-l10k",
+            "-t1",
+            "graph.gfa",
+            "reference.fa"
+          ],
+          "outputs": [
+            "result.txt"
+          ],
+          "stdoutFile": "result.txt",
+          "kind": "success",
+          "executions": [
+            "native",
+            "patched-native",
+            "wasm"
+          ],
+          "comparisons": [
+            "native-contract",
+            "patched-native",
+            "wasm"
+          ],
+          "artifacts": [
+            {
+              "path": "result.txt",
+              "kind": "calls",
+              "query": "reference"
+            }
+          ]
+        },
+        {
+          "id": "call-insertion",
+          "runner": "minigraph",
+          "args": [
+            "-cxasm",
+            "--call",
+            "-l10k",
+            "-t1",
+            "graph.gfa",
+            "insertion.fa"
+          ],
+          "outputs": [
+            "result.txt"
+          ],
+          "stdoutFile": "result.txt",
+          "kind": "success",
+          "executions": [
+            "native",
+            "patched-native",
+            "wasm"
+          ],
+          "comparisons": [
+            "native-contract",
+            "patched-native",
+            "wasm"
+          ],
+          "artifacts": [
+            {
+              "path": "result.txt",
+              "kind": "calls",
+              "query": "insertion"
+            }
+          ]
+        },
+        {
+          "id": "call-deletion",
+          "runner": "minigraph",
+          "args": [
+            "-cxasm",
+            "--call",
+            "-l10k",
+            "-t1",
+            "graph.gfa",
+            "deletion.fa"
+          ],
+          "outputs": [
+            "result.txt"
+          ],
+          "stdoutFile": "result.txt",
+          "kind": "success",
+          "executions": [
+            "native",
+            "patched-native",
+            "wasm"
+          ],
+          "comparisons": [
+            "native-contract",
+            "patched-native",
+            "wasm"
+          ],
+          "artifacts": [
+            {
+              "path": "result.txt",
+              "kind": "calls",
+              "query": "deletion"
+            }
+          ]
+        },
+        {
+          "id": "call-combined",
+          "runner": "minigraph",
+          "args": [
+            "-cxasm",
+            "--call",
+            "-l10k",
+            "-t1",
+            "graph.gfa",
+            "combined.fa"
+          ],
+          "outputs": [
+            "result.txt"
+          ],
+          "stdoutFile": "result.txt",
+          "kind": "success",
+          "executions": [
+            "native",
+            "patched-native",
+            "wasm"
+          ],
+          "comparisons": [
+            "native-contract",
+            "patched-native",
+            "wasm"
+          ],
+          "artifacts": [
+            {
+              "path": "result.txt",
+              "kind": "calls",
+              "query": "combined"
+            }
+          ]
+        },
+        {
+          "id": "call-reverse",
+          "runner": "minigraph",
+          "args": [
+            "-cxasm",
+            "--call",
+            "-l10k",
+            "-t1",
+            "graph.gfa",
+            "reverse.fa"
+          ],
+          "outputs": [
+            "result.txt"
+          ],
+          "stdoutFile": "result.txt",
+          "kind": "success",
+          "executions": [
+            "native",
+            "patched-native",
+            "wasm"
+          ],
+          "comparisons": [
+            "native-contract",
+            "patched-native",
+            "wasm"
+          ],
+          "artifacts": [
+            {
+              "path": "result.txt",
+              "kind": "calls",
+              "query": "reverse"
+            }
+          ]
+        },
+        {
+          "id": "empty-query",
+          "runner": "minigraph",
+          "args": [
+            "-cxasm",
+            "-t1",
+            "graph.gfa",
+            "empty.fa"
+          ],
+          "outputs": [
+            "result.txt"
+          ],
+          "stdoutFile": "result.txt",
+          "kind": "success",
+          "executions": [
+            "native",
+            "patched-native",
+            "wasm"
+          ],
+          "comparisons": [
+            "native-contract",
+            "patched-native",
+            "wasm"
+          ],
+          "artifacts": [
+            {
+              "path": "result.txt",
+              "kind": "empty"
+            }
+          ]
+        },
+        {
+          "id": "repeat-graph",
+          "runner": "minigraph",
+          "args": [
+            "-cxasm",
+            "-t1",
+            "graph.gfa",
+            "queries.fa"
+          ],
+          "outputs": [
+            "result.txt"
+          ],
+          "stdoutFile": "result.txt",
+          "kind": "repeat",
+          "executions": [
+            "native",
+            "patched-native",
+            "wasm"
+          ],
+          "comparisons": [
+            "native-contract",
+            "patched-native",
+            "wasm"
+          ],
+          "artifacts": [
+            {
+              "path": "result.txt",
+              "kind": "gaf"
+            }
+          ],
+          "baseline": "graph-base"
+        },
+        {
+          "id": "missing-graph",
+          "runner": "minigraph",
+          "args": [
+            "-cxasm",
+            "-t1",
+            "absent.gfa",
+            "queries.fa"
+          ],
+          "outputs": [],
+          "kind": "failure",
+          "executions": [
+            "native",
+            "patched-native",
+            "wasm"
+          ],
+          "comparisons": [],
+          "artifacts": [],
+          "diagnosticRegex": "failed|open|read"
+        },
+        {
+          "id": "missing-query",
+          "runner": "minigraph",
+          "args": [
+            "-cxasm",
+            "-t1",
+            "graph.gfa",
+            "absent.fa"
+          ],
+          "outputs": [],
+          "kind": "failure",
+          "executions": [
+            "native",
+            "patched-native",
+            "wasm"
+          ],
+          "comparisons": [],
+          "artifacts": [],
+          "diagnosticRegex": "failed|open|read"
+        },
+        {
+          "id": "unknown-option",
+          "runner": "minigraph",
+          "args": [
+            "--not-a-minigraph-option"
+          ],
+          "outputs": [],
+          "kind": "failure",
+          "executions": [
+            "native",
+            "patched-native",
+            "wasm"
+          ],
+          "comparisons": [],
+          "artifacts": [],
+          "diagnosticRegex": "unknown option"
+        },
+        {
+          "id": "unsupported-threads",
+          "runner": "minigraph",
+          "args": [
+            "-t2",
+            "graph.gfa",
+            "queries.fa"
+          ],
+          "outputs": [],
+          "kind": "restriction",
+          "executions": [
+            "patched-native",
+            "wasm"
+          ],
+          "comparisons": [],
+          "artifacts": [],
+          "expectedExitCode": 2,
+          "diagnosticRegex": "single.thread|thread|only.*1"
+        }
+      ]
+    }
+  }
+}
