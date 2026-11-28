@@ -34,7 +34,7 @@ class PackageTests(unittest.TestCase):
         patched = patch.object(packager, 'ROOT', self.root)
         patched.start()
         self.addCleanup(patched.stop)
-        sources = ('LICENSE', *packager.RUNTIME, *packager.VALIDATION, 'runtime/MINIGRAPH.md',
+        sources = ('LICENSE', *packager.RUNTIME, *packager.VALIDATION, 'runtime/MINIGRAPH.md', 'runtime/README.md',
                    'scripts/setup-emsdk.sh', 'scripts/package-minigraph.py', 'scripts/test-minigraph-package.mjs',
                    'scripts/test-minigraph-demo.mjs', 'scripts/generate-minigraph-fixtures.py', 'scripts/test-minigraph-kernels.py', 'tests/minigraph-kernels.c',
                    'tests/runtime.test.mjs', 'tests/minigraph.test.mjs', 'tests/test_minigraph_compare.py',

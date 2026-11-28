@@ -457,7 +457,7 @@ def collect(reports: list[Path]) -> dict[str, tuple[bytes, int]]:
         for name in tree_hashes(directory, source=source):
             add(f'{directory}/{name}', source=source)
 
-    for name in ('LICENSE', *RUNTIME, 'runtime/MINIGRAPH.md', *VALIDATION, 'scripts/setup-emsdk.sh',
+    for name in ('LICENSE', *RUNTIME, 'runtime/MINIGRAPH.md', 'runtime/README.md', *VALIDATION, 'scripts/setup-emsdk.sh',
                  'scripts/package-minigraph.py', 'scripts/test-minigraph-package.mjs', 'scripts/test-minigraph-demo.mjs',
                  'scripts/generate-minigraph-fixtures.py', 'scripts/test-minigraph-kernels.py', 'tests/minigraph-kernels.c', 'tests/runtime.test.mjs', 'tests/minigraph.test.mjs',
                  'tests/fixtures/mock-tool.mjs'):
