@@ -1,0 +1,103 @@
+{
+  "datasets": {
+    "minigraph": {
+      "observations": {
+        "deletionBases": 1409,
+        "insertionBases": 907,
+        "links": 7,
+        "mappingQueries": 6,
+        "mismatchPositions": [
+          33,
+          65,
+          129,
+          1000,
+          1025,
+          1105,
+          1210,
+          1315,
+          1420,
+          1525,
+          1630,
+          1735,
+          4097,
+          8193,
+          10037,
+          11237,
+          16385,
+          23245,
+          24653,
+          32769
+        ],
+        "referenceBases": 34629,
+        "segments": 6
+      }
+    }
+  },
+  "description": "Deterministic synthetic regional pangenome with insertion, deletion, reverse traversal and mismatch word-boundary probes.",
+  "files": {
+    "README.md": {
+      "bytes": 1146,
+      "sha256": "fc0ba3718e14a6600c8c6236118f8b343d4b60cac8cda7d63f60013d3208f7db"
+    },
+    "minigraph/combined.fa": {
+      "bytes": 34564,
+      "sha256": "82828322fea6dd2fccc305d28fc8c863cb2bfcb1ce1ceb5f9f08907f96e7a17b"
+    },
+    "minigraph/deletion.fa": {
+      "bytes": 33646,
+      "sha256": "aaee78405b8952e9f86fc69449278d59ae8332b16e09411c2431503a2aa97f16"
+    },
+    "minigraph/empty.fa": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "minigraph/graph.gfa": {
+      "bytes": 35862,
+      "sha256": "6366907ffff6e5827920c28032009efcd0c5a03d71607c99b4f504d417e30f69"
+    },
+    "minigraph/graph.gfa.gz": {
+      "bytes": 11269,
+      "sha256": "818c6cd2fc50354086b90f2eeb632101787653734f0002db2e6b5ece27664be9"
+    },
+    "minigraph/insertion.fa": {
+      "bytes": 35992,
+      "sha256": "de6c3a1aeee5dd28bbc63ed33535b3eb944543a16663c738ca0008a096df39bc"
+    },
+    "minigraph/insertion.fa.gz": {
+      "bytes": 11610,
+      "sha256": "9c877c10fc44a627dca0b92598e2196ae89325363773471322265377024ece96"
+    },
+    "minigraph/noisy.fa": {
+      "bytes": 35069,
+      "sha256": "495f96daaf76688cf30f6e34f59c6ebe1a4ada8a2ba8142eae9b0e3bd527fa9e"
+    },
+    "minigraph/queries.fa": {
+      "bytes": 208907,
+      "sha256": "60ca79b687d8b50701eb5ca171fe6b937d25c025139c5ca7ec6f50b57f5c6303"
+    },
+    "minigraph/queries.fa.gz": {
+      "bytes": 63579,
+      "sha256": "9d09c5aa29d013a10a821e431f8da4190f0ccacb097c793bad8947d004cd2be8"
+    },
+    "minigraph/reference.fa": {
+      "bytes": 35073,
+      "sha256": "9580ddfe9e5d966bf34e0cc7f219f1dbd13b6e5d729ef901e830ac8d2fcdb9af"
+    },
+    "minigraph/reverse.fa": {
+      "bytes": 34563,
+      "sha256": "f4a40916b351460897c6f127be5f0ee4661cbf6dcdb220a5688c60b0b717a1a9"
+    },
+    "minigraph/truth.json": {
+      "bytes": 3176,
+      "sha256": "33e775f5f83fff3693f8b79de370571529c06765dabb08a906e6e9c2d96baba7"
+    }
+  },
+  "license": "CC0-1.0",
+  "regeneration": {
+    "command": "python3 scripts/generate-minigraph-fixtures.py",
+    "files": {
+      "scripts/generate-minigraph-fixtures.py": "d1c4bab21253097302ab1478550525fcbb6b1c898defaa004d829e5a9e6cda3f"
+    }
+  },
+  "schema": 1
+}

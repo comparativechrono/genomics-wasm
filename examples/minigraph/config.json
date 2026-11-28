@@ -1,0 +1,40 @@
+{
+  "dataset": {
+    "path": "../../datasets/minigraph/minigraph/",
+    "description": "A synthetic 34,629-base reference, assemblies carrying an insertion and deletion, an independently specified graph, and query sequences. No human-derived data.",
+    "files": ["reference.fa", "insertion.fa", "deletion.fa", "graph.gfa", "queries.fa", "queries.fa.gz"]
+  },
+  "commands": {
+    "construct": {
+      "label": "Construct a structural-variation graph",
+      "description": "Start from the reference FASTA and add each assembly in order, retaining base alignment. The example lowers the construction length threshold to 10 kb for its regional sequences.",
+      "flags": ["-cxggs", "-l10k"],
+      "target": "reference.fa",
+      "queries": ["insertion.fa", "deletion.fa"],
+      "output": "constructed.gfa"
+    },
+    "map": {
+      "label": "Map sequences to a graph",
+      "description": "Map query sequences with the assembly preset and base alignment. Output is GAF, with graph paths and base-alignment tags.",
+      "flags": ["-cxasm"],
+      "target": "graph.gfa",
+      "queries": ["queries.fa"],
+      "output": "mapped.gaf"
+    },
+    "call": {
+      "label": "Call assembly paths through bubbles",
+      "description": "Report the query assembly paths through bubbles of an rGFA graph. Minigraph writes its original BED-like output; this is not a VCF genotype callset.",
+      "flags": ["-cxasm", "--call", "-l10k"],
+      "target": "graph.gfa",
+      "queries": ["insertion.fa"],
+      "output": "bubbles.bed"
+    },
+    "version": {
+      "label": "Show minigraph version",
+      "description": "Print the pinned upstream program version.",
+      "flags": ["--version"],
+      "noInputs": true,
+      "output": "minigraph-version.txt"
+    }
+  }
+}

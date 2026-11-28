@@ -1,0 +1,177 @@
+{
+  "bubbles": [
+    {
+      "end": 10003,
+      "insertionLength": 907,
+      "start": 10003
+    },
+    {
+      "deletionLength": 1409,
+      "end": 24620,
+      "start": 23211
+    }
+  ],
+  "links": [
+    [
+      "A",
+      "B"
+    ],
+    [
+      "A",
+      "I"
+    ],
+    [
+      "I",
+      "B"
+    ],
+    [
+      "B",
+      "C"
+    ],
+    [
+      "C",
+      "D"
+    ],
+    [
+      "C",
+      "E"
+    ],
+    [
+      "D",
+      "E"
+    ]
+  ],
+  "mutatedPositions": [
+    33,
+    65,
+    129,
+    1000,
+    1025,
+    1105,
+    1210,
+    1315,
+    1420,
+    1525,
+    1630,
+    1735,
+    4097,
+    8193,
+    10037,
+    11237,
+    16385,
+    23245,
+    24653,
+    32769
+  ],
+  "queries": {
+    "combined": {
+      "length": 34127,
+      "nodes": [
+        "A",
+        "I",
+        "B",
+        "C",
+        "E"
+      ],
+      "orientation": "+",
+      "sha256": "ee3591f3fa829be0f2bcf6c16f66ece7ce95453fca5efc44a1fb8501b1d83571"
+    },
+    "deletion": {
+      "length": 33220,
+      "nodes": [
+        "A",
+        "B",
+        "C",
+        "E"
+      ],
+      "orientation": "+",
+      "sha256": "22d97022717626bc8c1fadc27927f75ea589f1f9592eb2adb48496cd2b40ff4e"
+    },
+    "insertion": {
+      "length": 35536,
+      "nodes": [
+        "A",
+        "I",
+        "B",
+        "C",
+        "D",
+        "E"
+      ],
+      "orientation": "+",
+      "sha256": "fa354944a85df8b7e6f4280ccc33362079f7422be6230ef6ff637a6ac0b09319"
+    },
+    "noisy": {
+      "length": 34629,
+      "nodes": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E"
+      ],
+      "orientation": "+",
+      "sha256": "8df9b83cfea1b8d1a30f1ca5e8d55367c479117e330fa38b5aaebf696eb0889e",
+      "substitutions": 20
+    },
+    "reference": {
+      "length": 34629,
+      "nodes": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E"
+      ],
+      "orientation": "+",
+      "sha256": "7958205b4a94259bff58e308eccf73eca50fa3fa798645eca1b5bff872064293"
+    },
+    "reverse": {
+      "length": 34127,
+      "nodes": [
+        "E",
+        "C",
+        "B",
+        "I",
+        "A"
+      ],
+      "orientation": "-",
+      "sha256": "db96ef699d69e3ab56bf6963c3c5082668ac5325fc99dc0d80324a0d422a900c"
+    }
+  },
+  "referenceLength": 34629,
+  "schema": 1,
+  "seed": 210606,
+  "segments": {
+    "A": {
+      "length": 10003,
+      "offset": 0,
+      "sha256": "0a5a04772407bb4c5c3b55e1753b47f7e4c08c621be6de5fea27e35dd5fc0684"
+    },
+    "B": {
+      "length": 1201,
+      "offset": 10003,
+      "sha256": "e7024a3351bcab9b58f65693984c54247aea298cf6dcf569420aac40a3dac085"
+    },
+    "C": {
+      "length": 12007,
+      "offset": 11204,
+      "sha256": "6828e81a1f160b4cee6133afa6ccacebb169240917727ae3d0bc0c20e8b975be"
+    },
+    "D": {
+      "length": 1409,
+      "offset": 23211,
+      "sha256": "3e1e42553ad4e97a6562938077d3b76d7be083bbf575191cc056bea268baae18"
+    },
+    "E": {
+      "length": 10009,
+      "offset": 24620,
+      "sha256": "6b8d12e2d002dc129c60319bb27bf7289bab22863ff7c2148cda6547c8cb09e4"
+    },
+    "I": {
+      "length": 907,
+      "offset": 10003,
+      "sha256": "826744fd9e34216362b29b53f9cd96ccfd94f8de5bc6dce69a6ff54b29698695"
+    }
+  },
+  "synthetic": true
+}
