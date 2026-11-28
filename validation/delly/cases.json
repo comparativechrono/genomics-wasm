@@ -1,0 +1,1093 @@
+{
+  "schema": 1,
+  "datasets": [
+    "common"
+  ],
+  "tools": {
+    "delly": {
+      "datasets": [
+        "common"
+      ],
+      "runtime": [
+        "runtime/index.mjs",
+        "runtime/execute.mjs",
+        "runtime/worker.mjs",
+        "runtime/delly.mjs"
+      ],
+      "fixtureInputs": [
+        "assembly.bam",
+        "assembly.bam.bai",
+        "cnv.bam",
+        "cnv.bam.bai",
+        "control.bam",
+        "control.bam.bai",
+        "exclude.tsv",
+        "long.bam",
+        "long.bam.bai",
+        "malformed.bam",
+        "reference.fa",
+        "reference.fa.fai",
+        "short.bam",
+        "short.bam.bai",
+        "long-primary-chr1.bam",
+        "long-primary-chr1.bam.bai"
+      ],
+      "cases": [
+        {
+          "id": "version",
+          "runner": "delly",
+          "program": "delly",
+          "args": [
+            "--version"
+          ],
+          "outputs": [
+            "version.txt"
+          ],
+          "kind": "success",
+          "executions": [
+            "native",
+            "patched-native",
+            "wasm"
+          ],
+          "comparisons": [
+            "native-contract",
+            "patched-native",
+            "wasm"
+          ],
+          "artifacts": [
+            {
+              "path": "version.txt",
+              "kind": "text",
+              "required": [
+                "Delly version: v2.8.2",
+                "using Boost: v1.87.0",
+                "using HTSlib: v1.21"
+              ]
+            }
+          ],
+          "stderrFile": "version.txt"
+        },
+        {
+          "id": "sr-discovery",
+          "runner": "delly",
+          "program": "delly",
+          "args": [
+            "sr",
+            "-o",
+            "short.bcf",
+            "--threads",
+            "1",
+            "-g",
+            "reference.fa",
+            "short.bam"
+          ],
+          "outputs": [
+            "short.bcf",
+            "short.bcf.csi"
+          ],
+          "kind": "success",
+          "executions": [
+            "native",
+            "patched-native",
+            "wasm"
+          ],
+          "comparisons": [
+            "native-contract",
+            "patched-native",
+            "wasm"
+          ],
+          "artifacts": [
+            {
+              "path": "short.bcf",
+              "kind": "bcf",
+              "types": [
+                "DEL"
+              ],
+              "samples": [
+                "SHORT"
+              ],
+              "support": 13,
+              "minAltReads": 13
+            },
+            {
+              "path": "short.bcf.csi",
+              "kind": "csi",
+              "bcf": "short.bcf"
+            }
+          ]
+        },
+        {
+          "id": "sr-vcf",
+          "runner": "delly",
+          "program": "delly",
+          "args": [
+            "sr",
+            "--threads",
+            "1",
+            "-g",
+            "reference.fa",
+            "short.bam"
+          ],
+          "outputs": [
+            "calls.vcf"
+          ],
+          "kind": "success",
+          "executions": [
+            "native",
+            "patched-native",
+            "wasm"
+          ],
+          "comparisons": [
+            "native-contract",
+            "patched-native",
+            "wasm"
+          ],
+          "artifacts": [
+            {
+              "path": "calls.vcf",
+              "kind": "vcf",
+              "types": [
+                "DEL"
+              ],
+              "samples": [
+                "SHORT"
+              ],
+              "support": 13,
+              "minAltReads": 13
+            }
+          ],
+          "stdoutFile": "calls.vcf"
+        },
+        {
+          "id": "sr-control",
+          "runner": "delly",
+          "program": "delly",
+          "args": [
+            "sr",
+            "--threads",
+            "1",
+            "-g",
+            "reference.fa",
+            "control.bam"
+          ],
+          "outputs": [
+            "calls.vcf"
+          ],
+          "kind": "success",
+          "executions": [
+            "native",
+            "patched-native",
+            "wasm"
+          ],
+          "comparisons": [
+            "native-contract",
+            "patched-native",
+            "wasm"
+          ],
+          "artifacts": [
+            {
+              "path": "calls.vcf",
+              "kind": "vcf",
+              "types": [],
+              "samples": []
+            }
+          ],
+          "stdoutFile": "calls.vcf"
+        },
+        {
+          "id": "sr-exclude",
+          "runner": "delly",
+          "program": "delly",
+          "args": [
+            "sr",
+            "--threads",
+            "1",
+            "-g",
+            "reference.fa",
+            "-x",
+            "exclude.tsv",
+            "short.bam"
+          ],
+          "outputs": [
+            "calls.vcf"
+          ],
+          "kind": "success",
+          "executions": [
+            "native",
+            "patched-native",
+            "wasm"
+          ],
+          "comparisons": [
+            "native-contract",
+            "patched-native",
+            "wasm"
+          ],
+          "artifacts": [
+            {
+              "path": "calls.vcf",
+              "kind": "vcf",
+              "types": [],
+              "samples": []
+            }
+          ],
+          "stdoutFile": "calls.vcf"
+        },
+        {
+          "id": "lr-discovery",
+          "runner": "delly",
+          "program": "delly",
+          "args": [
+            "lr",
+            "-w",
+            "500",
+            "-o",
+            "long.bcf",
+            "-g",
+            "reference.fa",
+            "long.bam"
+          ],
+          "outputs": [
+            "long.bcf",
+            "long.bcf.csi"
+          ],
+          "kind": "success",
+          "executions": [
+            "native",
+            "patched-native",
+            "wasm"
+          ],
+          "comparisons": [
+            "native-contract",
+            "patched-native",
+            "wasm"
+          ],
+          "artifacts": [
+            {
+              "path": "long.bcf",
+              "kind": "bcf",
+              "types": [
+                "DEL",
+                "INS",
+                "DUP",
+                "INV",
+                "BND"
+              ],
+              "samples": [
+                "LONG"
+              ],
+              "support": 13,
+              "minAltReads": 13
+            },
+            {
+              "path": "long.bcf.csi",
+              "kind": "csi",
+              "bcf": "long.bcf"
+            }
+          ]
+        },
+        {
+          "id": "lr-primary-chr1",
+          "runner": "delly",
+          "program": "delly",
+          "args": [
+            "lr",
+            "-w",
+            "500",
+            "-o",
+            "primary-chr1.bcf",
+            "-g",
+            "reference.fa",
+            "long-primary-chr1.bam"
+          ],
+          "outputs": [
+            "primary-chr1.bcf",
+            "primary-chr1.bcf.csi"
+          ],
+          "kind": "success",
+          "executions": [
+            "native",
+            "patched-native",
+            "wasm"
+          ],
+          "comparisons": [
+            "native-contract",
+            "patched-native",
+            "wasm"
+          ],
+          "artifacts": [
+            {
+              "path": "primary-chr1.bcf",
+              "kind": "bcf",
+              "types": [
+                "DEL",
+                "INS",
+                "DUP",
+                "INV"
+              ],
+              "samples": [
+                "LONG"
+              ],
+              "support": 13,
+              "minAltReads": 13
+            },
+            {
+              "path": "primary-chr1.bcf.csi",
+              "kind": "csi",
+              "bcf": "primary-chr1.bcf"
+            }
+          ]
+        },
+        {
+          "id": "lr-insertion",
+          "runner": "delly",
+          "program": "delly",
+          "args": [
+            "lr",
+            "-w",
+            "500",
+            "-t",
+            "INS",
+            "-g",
+            "reference.fa",
+            "long.bam"
+          ],
+          "outputs": [
+            "calls.vcf"
+          ],
+          "kind": "success",
+          "executions": [
+            "native",
+            "patched-native",
+            "wasm"
+          ],
+          "comparisons": [
+            "native-contract",
+            "patched-native",
+            "wasm"
+          ],
+          "artifacts": [
+            {
+              "path": "calls.vcf",
+              "kind": "vcf",
+              "types": [
+                "INS"
+              ],
+              "samples": [
+                "LONG"
+              ],
+              "support": 13
+            }
+          ],
+          "stdoutFile": "calls.vcf"
+        },
+        {
+          "id": "lr-high-mapq",
+          "runner": "delly",
+          "program": "delly",
+          "args": [
+            "lr",
+            "-w",
+            "500",
+            "-q",
+            "61",
+            "-g",
+            "reference.fa",
+            "long.bam"
+          ],
+          "outputs": [
+            "calls.vcf"
+          ],
+          "kind": "success",
+          "executions": [
+            "native",
+            "patched-native",
+            "wasm"
+          ],
+          "comparisons": [
+            "native-contract",
+            "patched-native",
+            "wasm"
+          ],
+          "artifacts": [
+            {
+              "path": "calls.vcf",
+              "kind": "vcf",
+              "types": [],
+              "samples": [
+                "LONG"
+              ]
+            }
+          ],
+          "stdoutFile": "calls.vcf"
+        },
+        {
+          "id": "asm-discovery",
+          "runner": "delly",
+          "program": "delly",
+          "args": [
+            "asm",
+            "-w",
+            "500",
+            "-o",
+            "assembly.bcf",
+            "-g",
+            "reference.fa",
+            "assembly.bam"
+          ],
+          "outputs": [
+            "assembly.bcf",
+            "assembly.bcf.csi"
+          ],
+          "kind": "success",
+          "executions": [
+            "native",
+            "patched-native",
+            "wasm"
+          ],
+          "comparisons": [
+            "native-contract",
+            "patched-native",
+            "wasm"
+          ],
+          "artifacts": [
+            {
+              "path": "assembly.bcf",
+              "kind": "bcf",
+              "types": [
+                "DEL",
+                "INS",
+                "DUP",
+                "INV"
+              ],
+              "samples": [
+                "ASSEMBLY"
+              ]
+            },
+            {
+              "path": "assembly.bcf.csi",
+              "kind": "csi",
+              "bcf": "assembly.bcf"
+            }
+          ]
+        },
+        {
+          "id": "cnv-discovery",
+          "runner": "delly",
+          "program": "delly",
+          "args": [
+            "cnv",
+            "-o",
+            "cnv.bcf",
+            "-w",
+            "1000",
+            "--no-regional-gc",
+            "--no-window-selection",
+            "-g",
+            "reference.fa",
+            "-c",
+            "coverage.gz",
+            "-u",
+            "segments.bed",
+            "cnv.bam"
+          ],
+          "outputs": [
+            "cnv.bcf",
+            "cnv.bcf.csi",
+            "coverage.gz",
+            "segments.bed"
+          ],
+          "kind": "success",
+          "executions": [
+            "native",
+            "patched-native",
+            "wasm"
+          ],
+          "comparisons": [
+            "native-contract",
+            "patched-native",
+            "wasm"
+          ],
+          "artifacts": [
+            {
+              "path": "cnv.bcf",
+              "kind": "bcf",
+              "types": [
+                "CNV",
+                "CNV"
+              ],
+              "samples": [
+                "CNV"
+              ]
+            },
+            {
+              "path": "cnv.bcf.csi",
+              "kind": "csi",
+              "bcf": "cnv.bcf"
+            },
+            {
+              "path": "coverage.gz",
+              "kind": "coverage"
+            },
+            {
+              "path": "segments.bed",
+              "kind": "segments"
+            }
+          ]
+        },
+        {
+          "id": "cnv-genotype",
+          "runner": "delly",
+          "program": "delly",
+          "args": [
+            "cnv",
+            "-o",
+            "cnv-genotype.bcf",
+            "-w",
+            "1000",
+            "--no-regional-gc",
+            "--no-window-selection",
+            "-g",
+            "reference.fa",
+            "-v",
+            "cnv.bcf",
+            "cnv.bam"
+          ],
+          "outputs": [
+            "cnv-genotype.bcf",
+            "cnv-genotype.bcf.csi"
+          ],
+          "kind": "success",
+          "executions": [
+            "native",
+            "patched-native",
+            "wasm"
+          ],
+          "comparisons": [
+            "native-contract",
+            "patched-native",
+            "wasm"
+          ],
+          "artifacts": [
+            {
+              "path": "cnv-genotype.bcf",
+              "kind": "bcf",
+              "types": [
+                "CNV",
+                "CNV"
+              ],
+              "samples": [
+                "CNV"
+              ]
+            },
+            {
+              "path": "cnv-genotype.bcf.csi",
+              "kind": "csi",
+              "bcf": "cnv-genotype.bcf"
+            }
+          ],
+          "inputsFrom": [
+            {
+              "case": "cnv-discovery",
+              "path": "cnv.bcf",
+              "as": "cnv.bcf"
+            },
+            {
+              "case": "cnv-discovery",
+              "path": "cnv.bcf.csi",
+              "as": "cnv.bcf.csi"
+            }
+          ]
+        },
+        {
+          "id": "merge",
+          "runner": "delly",
+          "program": "delly",
+          "args": [
+            "merge",
+            "-o",
+            "sites.bcf",
+            "-l",
+            "-g",
+            "reference.fa",
+            "short.bcf",
+            "long.bcf"
+          ],
+          "outputs": [
+            "sites.bcf",
+            "sites.bcf.csi"
+          ],
+          "kind": "success",
+          "executions": [
+            "native",
+            "patched-native",
+            "wasm"
+          ],
+          "comparisons": [
+            "native-contract",
+            "patched-native",
+            "wasm"
+          ],
+          "artifacts": [
+            {
+              "path": "sites.bcf",
+              "kind": "bcf",
+              "types": [
+                "DEL",
+                "INS",
+                "DUP",
+                "INV"
+              ],
+              "samples": []
+            },
+            {
+              "path": "sites.bcf.csi",
+              "kind": "csi",
+              "bcf": "sites.bcf"
+            }
+          ],
+          "inputsFrom": [
+            {
+              "case": "sr-discovery",
+              "path": "short.bcf",
+              "as": "short.bcf"
+            },
+            {
+              "case": "sr-discovery",
+              "path": "short.bcf.csi",
+              "as": "short.bcf.csi"
+            },
+            {
+              "case": "lr-discovery",
+              "path": "long.bcf",
+              "as": "long.bcf"
+            },
+            {
+              "case": "lr-discovery",
+              "path": "long.bcf.csi",
+              "as": "long.bcf.csi"
+            }
+          ]
+        },
+        {
+          "id": "genotype",
+          "runner": "delly",
+          "program": "delly",
+          "args": [
+            "sr",
+            "-o",
+            "genotyped.bcf",
+            "--threads",
+            "1",
+            "-g",
+            "reference.fa",
+            "-v",
+            "short.bcf",
+            "short.bam",
+            "control.bam"
+          ],
+          "outputs": [
+            "genotyped.bcf",
+            "genotyped.bcf.csi"
+          ],
+          "kind": "success",
+          "executions": [
+            "native",
+            "patched-native",
+            "wasm"
+          ],
+          "comparisons": [
+            "native-contract",
+            "patched-native",
+            "wasm"
+          ],
+          "artifacts": [
+            {
+              "path": "genotyped.bcf",
+              "kind": "bcf",
+              "types": [
+                "DEL"
+              ],
+              "samples": [
+                "SHORT",
+                "CONTROL"
+              ],
+              "genotypes": {
+                "SHORT": [
+                  0,
+                  1
+                ],
+                "CONTROL": [
+                  0,
+                  0
+                ]
+              }
+            },
+            {
+              "path": "genotyped.bcf.csi",
+              "kind": "csi",
+              "bcf": "genotyped.bcf"
+            }
+          ],
+          "inputsFrom": [
+            {
+              "case": "sr-discovery",
+              "path": "short.bcf",
+              "as": "short.bcf"
+            },
+            {
+              "case": "sr-discovery",
+              "path": "short.bcf.csi",
+              "as": "short.bcf.csi"
+            }
+          ]
+        },
+        {
+          "id": "lr-genotype",
+          "runner": "delly",
+          "program": "delly",
+          "args": [
+            "lr",
+            "-w",
+            "500",
+            "-o",
+            "long-genotyped.bcf",
+            "-g",
+            "reference.fa",
+            "-v",
+            "long.bcf",
+            "long.bam"
+          ],
+          "outputs": [
+            "long-genotyped.bcf",
+            "long-genotyped.bcf.csi"
+          ],
+          "kind": "success",
+          "executions": [
+            "native",
+            "patched-native",
+            "wasm"
+          ],
+          "comparisons": [
+            "native-contract",
+            "patched-native",
+            "wasm"
+          ],
+          "artifacts": [
+            {
+              "path": "long-genotyped.bcf",
+              "kind": "bcf",
+              "types": [
+                "DEL",
+                "INS",
+                "DUP",
+                "INV",
+                "BND"
+              ],
+              "samples": [
+                "LONG"
+              ]
+            },
+            {
+              "path": "long-genotyped.bcf.csi",
+              "kind": "csi",
+              "bcf": "long-genotyped.bcf"
+            }
+          ],
+          "inputsFrom": [
+            {
+              "case": "lr-discovery",
+              "path": "long.bcf",
+              "as": "long.bcf"
+            },
+            {
+              "case": "lr-discovery",
+              "path": "long.bcf.csi",
+              "as": "long.bcf.csi"
+            }
+          ]
+        },
+        {
+          "id": "filter",
+          "runner": "delly",
+          "program": "delly",
+          "args": [
+            "filter",
+            "-o",
+            "filtered.bcf",
+            "-l",
+            "-f",
+            "germline",
+            "long.bcf"
+          ],
+          "outputs": [
+            "filtered.bcf",
+            "filtered.bcf.csi"
+          ],
+          "kind": "success",
+          "executions": [
+            "native",
+            "patched-native",
+            "wasm"
+          ],
+          "comparisons": [
+            "native-contract",
+            "patched-native",
+            "wasm"
+          ],
+          "artifacts": [
+            {
+              "path": "filtered.bcf",
+              "kind": "bcf",
+              "types": [
+                "INS",
+                "INV",
+                "BND"
+              ],
+              "samples": [
+                "LONG"
+              ]
+            },
+            {
+              "path": "filtered.bcf.csi",
+              "kind": "csi",
+              "bcf": "filtered.bcf"
+            }
+          ],
+          "inputsFrom": [
+            {
+              "case": "lr-discovery",
+              "path": "long.bcf",
+              "as": "long.bcf"
+            },
+            {
+              "case": "lr-discovery",
+              "path": "long.bcf.csi",
+              "as": "long.bcf.csi"
+            }
+          ]
+        },
+        {
+          "id": "filter-high-quality",
+          "runner": "delly",
+          "program": "delly",
+          "args": [
+            "filter",
+            "-o",
+            "filtered-large.bcf",
+            "-l",
+            "-f",
+            "germline",
+            "-y",
+            "10000",
+            "long.bcf"
+          ],
+          "outputs": [
+            "filtered-large.bcf",
+            "filtered-large.bcf.csi"
+          ],
+          "kind": "success",
+          "executions": [
+            "native",
+            "patched-native",
+            "wasm"
+          ],
+          "comparisons": [
+            "native-contract",
+            "patched-native",
+            "wasm"
+          ],
+          "artifacts": [
+            {
+              "path": "filtered-large.bcf",
+              "kind": "bcf",
+              "types": [],
+              "samples": [
+                "LONG"
+              ]
+            },
+            {
+              "path": "filtered-large.bcf.csi",
+              "kind": "csi",
+              "bcf": "filtered-large.bcf"
+            }
+          ],
+          "inputsFrom": [
+            {
+              "case": "lr-discovery",
+              "path": "long.bcf",
+              "as": "long.bcf"
+            },
+            {
+              "case": "lr-discovery",
+              "path": "long.bcf.csi",
+              "as": "long.bcf.csi"
+            }
+          ]
+        },
+        {
+          "id": "repeat-sr",
+          "runner": "delly",
+          "program": "delly",
+          "args": [
+            "sr",
+            "-o",
+            "short.bcf",
+            "--threads",
+            "1",
+            "-g",
+            "reference.fa",
+            "short.bam"
+          ],
+          "outputs": [
+            "short.bcf",
+            "short.bcf.csi"
+          ],
+          "kind": "repeat",
+          "executions": [
+            "wasm"
+          ],
+          "comparisons": [
+            "wasm"
+          ],
+          "artifacts": [
+            {
+              "path": "short.bcf",
+              "kind": "bcf",
+              "types": [
+                "DEL"
+              ],
+              "samples": [
+                "SHORT"
+              ],
+              "support": 13,
+              "minAltReads": 13
+            },
+            {
+              "path": "short.bcf.csi",
+              "kind": "csi",
+              "bcf": "short.bcf"
+            }
+          ],
+          "baseline": "sr-discovery"
+        },
+        {
+          "id": "missing-reference",
+          "runner": "delly",
+          "program": "delly",
+          "args": [
+            "sr",
+            "--threads",
+            "1",
+            "-g",
+            "absent.fa",
+            "short.bam"
+          ],
+          "outputs": [],
+          "kind": "failure",
+          "executions": [
+            "native",
+            "patched-native",
+            "wasm"
+          ],
+          "comparisons": [],
+          "artifacts": [],
+          "diagnosticRegex": "reference|genome|exist",
+          "expectedExitCode": 1
+        },
+        {
+          "id": "missing-index",
+          "runner": "delly",
+          "program": "delly",
+          "args": [
+            "sr",
+            "--threads",
+            "1",
+            "-g",
+            "reference.fa",
+            "short.bam"
+          ],
+          "outputs": [],
+          "kind": "failure",
+          "executions": [
+            "native",
+            "patched-native",
+            "wasm"
+          ],
+          "comparisons": [],
+          "artifacts": [],
+          "diagnosticRegex": "index",
+          "expectedExitCode": 1,
+          "omitInputs": [
+            "short.bam.bai"
+          ]
+        },
+        {
+          "id": "malformed-bam",
+          "runner": "delly",
+          "program": "delly",
+          "args": [
+            "sr",
+            "--threads",
+            "1",
+            "-g",
+            "reference.fa",
+            "malformed.bam"
+          ],
+          "outputs": [],
+          "kind": "failure",
+          "executions": [
+            "native",
+            "patched-native",
+            "wasm"
+          ],
+          "comparisons": [],
+          "artifacts": [],
+          "diagnosticRegex": "BAM|alignment|format",
+          "expectedExitCode": 1
+        },
+        {
+          "id": "unknown-command",
+          "runner": "delly",
+          "program": "delly",
+          "args": [
+            "not-a-command"
+          ],
+          "outputs": [],
+          "kind": "failure",
+          "executions": [
+            "native",
+            "patched-native",
+            "wasm"
+          ],
+          "comparisons": [],
+          "artifacts": [],
+          "diagnosticRegex": "unknown|command",
+          "expectedExitCode": 1
+        },
+        {
+          "id": "unsupported-threads",
+          "runner": "delly",
+          "program": "delly",
+          "args": [
+            "sr",
+            "--threads",
+            "2",
+            "-g",
+            "reference.fa",
+            "short.bam"
+          ],
+          "outputs": [],
+          "kind": "restriction",
+          "executions": [
+            "patched-native",
+            "wasm"
+          ],
+          "comparisons": [],
+          "artifacts": [],
+          "diagnosticRegex": "requires --threads 1",
+          "expectedExitCode": 1
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,223 @@
+{
+  "datasets": {
+    "synthetic": {
+      "label": "Synthetic alignments and complete toy genome",
+      "path": "../../datasets/delly/common/",
+      "files": [
+        "reference.fa",
+        "reference.fa.fai",
+        "short.bam",
+        "short.bam.bai",
+        "long.bam",
+        "long.bam.bai",
+        "assembly.bam",
+        "assembly.bam.bai",
+        "cnv.bam",
+        "cnv.bam.bai"
+      ],
+      "description": "Deterministic short-read, long-read and assembly alignments with structural-variant controls, plus a complete toy-genome read-depth example. No human-derived data."
+    }
+  },
+  "commands": {
+    "sr-vcf": {
+      "label": "Short reads \u2192 viewable VCF",
+      "args": [
+        "sr",
+        "-g",
+        "reference.fa",
+        "short.bam"
+      ],
+      "stdoutPath": "short.vcf",
+      "description": "Discover structural variants from paired-end alignments. Without -o, Delly writes VCF to standard output; this is saved as short.vcf."
+    },
+    "sr-bcf": {
+      "label": "Short reads \u2192 BCF and index",
+      "args": [
+        "sr",
+        "-g",
+        "reference.fa",
+        "-o",
+        "short.bcf",
+        "short.bam"
+      ],
+      "outputs": [
+        "short.bcf",
+        "short.bcf.csi"
+      ],
+      "description": "Discover structural variants and retain the BCF plus CSI index for merging or genotyping."
+    },
+    "lr": {
+      "label": "Long reads \u2192 BCF and index",
+      "args": [
+        "lr",
+        "-w",
+        "500",
+        "-y",
+        "ont",
+        "-g",
+        "reference.fa",
+        "-o",
+        "long.bcf",
+        "long.bam"
+      ],
+      "outputs": [
+        "long.bcf",
+        "long.bcf.csi"
+      ],
+      "description": "Discover structural variants from Oxford Nanopore alignments. A 500 bp consensus window resolves the synthetic duplication; choose settings for your own data. Change -y ont to -y pb for PacBio data."
+    },
+    "lr-vcf": {
+      "label": "Long reads \u2192 viewable VCF",
+      "args": [
+        "lr",
+        "-w",
+        "500",
+        "-y",
+        "ont",
+        "-g",
+        "reference.fa",
+        "long.bam"
+      ],
+      "stdoutPath": "long.vcf",
+      "description": "Run long-read discovery with viewable VCF on standard output. The 500 bp consensus window resolves the synthetic duplication."
+    },
+    "merge": {
+      "label": "Short-read BCF \u2192 merged sites",
+      "args": [
+        "merge",
+        "-g",
+        "reference.fa",
+        "-o",
+        "sites.bcf",
+        "short.bcf"
+      ],
+      "outputs": [
+        "sites.bcf",
+        "sites.bcf.csi"
+      ],
+      "description": "Run Short reads \u2192 BCF first. Produce a nonredundant site list for genotyping. Add additional sample BCF paths to merge a cohort; use -l for long-read calls."
+    },
+    "genotype": {
+      "label": "Merged sites \u2192 short-read genotypes",
+      "args": [
+        "sr",
+        "-g",
+        "reference.fa",
+        "-v",
+        "sites.bcf",
+        "-o",
+        "genotype.bcf",
+        "short.bam"
+      ],
+      "outputs": [
+        "genotype.bcf",
+        "genotype.bcf.csi"
+      ],
+      "description": "Run the merged-sites preset first. Genotype those sites using the loaded short-read alignments. For long-read genotyping use lr with the appropriate technology."
+    },
+    "genotype-vcf": {
+      "label": "Merged sites \u2192 viewable short-read genotypes",
+      "args": [
+        "sr",
+        "-g",
+        "reference.fa",
+        "-v",
+        "sites.bcf",
+        "short.bam"
+      ],
+      "stdoutPath": "genotype.vcf",
+      "description": "Run the merged-sites preset first. Genotype those sites and save VCF for viewing the sample genotype fields."
+    },
+    "filter": {
+      "label": "Long-read BCF \u2192 germline-filtered BCF",
+      "args": [
+        "filter",
+        "-l",
+        "-f",
+        "germline",
+        "-o",
+        "filtered.bcf",
+        "long.bcf"
+      ],
+      "outputs": [
+        "filtered.bcf",
+        "filtered.bcf.csi"
+      ],
+      "description": "Run Long reads \u2192 BCF first. Long-read germline filters retain the synthetic INS, INV and BND while removing DEL and DUP through depth checks. Somatic filtering uses -f somatic and a sample classification file supplied with -s."
+    },
+    "filter-vcf": {
+      "label": "Long-read BCF \u2192 viewable filtered VCF",
+      "args": [
+        "filter",
+        "-l",
+        "-f",
+        "germline",
+        "long.bcf"
+      ],
+      "stdoutPath": "filtered.vcf",
+      "description": "Run Long reads \u2192 BCF first. Apply long-read germline filters and save a viewable VCF containing the synthetic INS, INV and BND."
+    },
+    "asm": {
+      "label": "Assembly alignments \u2192 viewable VCF",
+      "args": [
+        "asm",
+        "-w",
+        "500",
+        "-g",
+        "reference.fa",
+        "assembly.bam"
+      ],
+      "stdoutPath": "assembly.vcf",
+      "description": "Discover structural variants from synthetic assembly alignments with a 500 bp consensus window. The default squashed mode is used; use -y diploid and two haplotype BAMs for diploid assemblies."
+    },
+    "cnv": {
+      "label": "Toy-genome CNV \u2192 BCF, coverage and segments",
+      "args": [
+        "cnv",
+        "-w",
+        "1000",
+        "--no-regional-gc",
+        "--no-window-selection",
+        "-g",
+        "reference.fa",
+        "-o",
+        "cnv.bcf",
+        "-c",
+        "coverage.gz",
+        "-u",
+        "segments.bed",
+        "cnv.bam"
+      ],
+      "outputs": [
+        "cnv.bcf",
+        "cnv.bcf.csi",
+        "coverage.gz",
+        "segments.bed"
+      ],
+      "description": "Demonstrate copy-number arithmetic over the complete synthetic toy genome. Fixed 1 kb windows and disabled GC/window selection match this uniform synthetic coverage. These example-specific options are not recommendations for real data; real CNV analysis requires suitable whole-genome sequencing."
+    },
+    "asm-help": {
+      "label": "Assembly calling: options",
+      "args": [
+        "asm",
+        "--help"
+      ],
+      "description": "Show assembly-calling options. For your own indexed assembly BAMs, edit to asm -g reference.fa -y diploid hap1.bam hap2.bam; omit -o for VCF or collect a named BCF and CSI index."
+    },
+    "cnv-help": {
+      "label": "Whole-genome CNV calling: options",
+      "args": [
+        "cnv",
+        "--help"
+      ],
+      "description": "Show whole-genome CNV options. Whole-genome coverage and GC/mappability biases require appropriate modeling. Regional, panel and exome data are not suitable CNV inputs."
+    },
+    "version": {
+      "label": "Version and library information",
+      "args": [
+        "--version"
+      ],
+      "description": "Show the pinned Delly version and linked library versions in Diagnostics. No input files are required."
+    }
+  }
+}

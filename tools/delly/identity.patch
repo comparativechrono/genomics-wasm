@@ -1,0 +1,725 @@
+--- a/src/asmode.h
++++ b/src/asmode.h
+@@ -125,7 +125,7 @@
+ 
+   template<typename TConfig, typename TReadBp, typename TSvtSRBamRecord>
+   inline void
+-  findAsmJunctions(TConfig const& c, TReadBp& readBp, boost::unordered_map<std::size_t, uint32_t>& readSample, boost::unordered_map<std::size_t, uint8_t>& readHap, TSvtSRBamRecord& srBR) {
++  findAsmJunctions(TConfig const& c, TReadBp& readBp, boost::unordered_map<ReadId, uint32_t>& readSample, boost::unordered_map<ReadId, uint8_t>& readHap, TSvtSRBamRecord& srBR) {
+     bool const doDel = ((c.svtset.empty()) || (c.svtset.find(2) != c.svtset.end()));
+     bool const doIns = ((c.svtset.empty()) || (c.svtset.find(4) != c.svtset.end()));
+ 
+@@ -160,8 +160,8 @@
+ 	  if ((rec->core.qual < c.minMapQual) || (rec->core.tid<0)) continue;
+ 
+ 	  // Fetch sample and haplotype
+-	  std::size_t seed = hash_lr(rec);
+-	  boost::hash_combine(seed, c.fileSample[file_c]);
++	  ReadId seed = hash_lr(rec);
++	  read_identity_combine(seed, c.fileSample[file_c]);
+ 	  readSample[seed] = c.fileSample[file_c];
+ 	  readHap[seed] = c.fileHap[file_c];
+ 	  //std::cerr << bam_get_qname(rec) << '\t' << seed << std::endl;
+@@ -228,10 +228,10 @@
+ 
+   template<typename TConfig, typename TSvtSRBamRecord>
+   inline void
+-  _findAsmBreakpoints(TConfig const& c, TSvtSRBamRecord& srBR, boost::unordered_map<std::size_t, uint32_t>& readSample, boost::unordered_map<std::size_t, uint8_t>& readHap) {
++  _findAsmBreakpoints(TConfig const& c, TSvtSRBamRecord& srBR, boost::unordered_map<ReadId, uint32_t>& readSample, boost::unordered_map<ReadId, uint8_t>& readHap) {
+     // Breakpoints
+     typedef std::vector<Junction> TJunctionVector;
+-    typedef boost::unordered_map<std::size_t, TJunctionVector> TReadBp;
++    typedef boost::unordered_map<ReadId, TJunctionVector> TReadBp;
+     TReadBp readBp;
+     findAsmJunctions(c, readBp, readSample, readHap, srBR);
+     fetchSVs(c, readBp, srBR);
+@@ -247,8 +247,8 @@
+     TSvtSRBamRecord srBR(2 * DELLY_SVT_TRANS, TSRBamRecord());
+ 
+     // Sample and haplotype
+-    boost::unordered_map<std::size_t, uint32_t> readSample;
+-    boost::unordered_map<std::size_t, uint8_t> readHap;
++    boost::unordered_map<ReadId, uint32_t> readSample;
++    boost::unordered_map<ReadId, uint8_t> readHap;
+ 
+     // Find SR breakpoints
+     _findAsmBreakpoints(c, srBR, readSample, readHap);
+@@ -262,7 +262,7 @@
+ 	srBR[svt][i].svid = svid;
+ 	svs.push_back(StructuralVariantRecord(srBR[svt][i].chr, srBR[svt][i].pos, srBR[svt][i].chr2, srBR[svt][i].pos2, -ci, ci, -ci, ci, 1, srBR[svt][i].qual, srBR[svt][i].qual, srBR[svt][i].inslen, svt, svid));
+ 	// Sample and haplotype
+-	boost::unordered_map<std::size_t, uint32_t>::const_iterator smpIt = readSample.find(srBR[svt][i].id);
++	boost::unordered_map<ReadId, uint32_t>::const_iterator smpIt = readSample.find(srBR[svt][i].id);
+ 	svSample.push_back((smpIt != readSample.end()) ? (int32_t) smpIt->second : -1);
+ 	svHap.push_back((smpIt != readSample.end()) ? (int8_t) readHap[srBR[svt][i].id] : (int8_t) -1);
+ 	// Track split-reads for consensus
+@@ -370,8 +370,8 @@
+ 	  if (rec->core.flag & (BAM_FQCFAIL | BAM_FDUP | BAM_FUNMAP | BAM_FSECONDARY | BAM_FSUPPLEMENTARY)) continue;
+ 
+ 	  // Seed
+-	  std::size_t seed = hash_lr(rec);
+-	  boost::hash_combine(seed, c.fileSample[file_c]);
++	  ReadId seed = hash_lr(rec);
++	  read_identity_combine(seed, c.fileSample[file_c]);
+ 	  if (srStore.find(seed) != srStore.end()) {
+ 	    // Get sequence
+ 	    std::string sequence;
+@@ -754,7 +754,7 @@
+ 
+    {
+      typedef std::vector<SeqSlice> TSeqSliceVector;
+-     typedef boost::unordered_map<std::size_t, TSeqSliceVector> TReadSeqSlices;
++     typedef boost::unordered_map<ReadId, TSeqSliceVector> TReadSeqSlices;
+      TReadSeqSlices srStore;
+ 
+      // Per-(sample, haplotype) candidate SVs
+--- a/src/assemble.h
++++ b/src/assemble.h
+@@ -809,7 +809,7 @@
+ 	  if (!trLoci.empty()) _trScanRead(c, rec, file_c, trLoci, trIdx);
+ 	  if (!hits[rec->core.pos]) continue;
+ 
+-	  std::size_t seed = hash_lr(rec);
++	  ReadId seed = hash_lr(rec);
+ 	  if (srStore[refIndex].find(std::make_pair(rec->core.pos, seed)) != srStore[refIndex].end()) {
+ 	    // Get sequence
+ 	    std::string sequence;
+--- a/src/cluster.h
++++ b/src/cluster.h
+@@ -231,7 +231,7 @@
+       typename TEdgeList::const_iterator itWEdge = compIt->second.begin();
+       typename TEdgeList::const_iterator itWEdgeEnd = compIt->second.end();
+       typedef std::set<TVertex> TCliqueMembers;
+-      typedef std::set<std::size_t> TSeeds;
++      typedef std::set<ReadId> TSeeds;
+       TCliqueMembers clique;
+       TCliqueMembers incompatible;
+       TSeeds seeds;
+@@ -297,7 +297,7 @@
+       }
+ 
+       // Count paired-end fragments only once
+-      std::size_t prevSeed = 0;
++      ReadId prevSeed = 0;
+       uint32_t cliqSize = 0;
+       TSeeds selectedSeeds;
+       for(typename TSeeds::const_iterator itS = seeds.begin(); itS != seeds.end(); ++itS) {
+--- a/src/coral.h
++++ b/src/coral.h
+@@ -207,14 +207,14 @@
+       std::vector<int32_t> clips;
+       {
+ 	// Mate map
+-	typedef boost::unordered_map<std::size_t, bool> TMateMap;
++	typedef boost::unordered_map<ReadId, bool> TMateMap;
+ 	TMateMap mateMap;
+ 
+ 	// Count reads
+ 	hts_itr_t* iter = sam_itr_queryi(idx, refIndex, 0, hdr->target_len[refIndex]);
+ 	bam1_t* rec = bam_init1();
+ 	int32_t lastAlignedPos = 0;
+-	std::set<std::size_t> lastAlignedPosReads;
++	std::set<ReadId> lastAlignedPosReads;
+ 	while (sam_itr_next(samfile, iter, rec) >= 0) {
+ 	  if (rec->core.flag & (BAM_FQCFAIL | BAM_FDUP | BAM_FUNMAP | BAM_FSECONDARY | BAM_FSUPPLEMENTARY)) continue;
+ 	  if ((rec->core.flag & BAM_FPAIRED) && ((rec->core.flag & BAM_FMUNMAP) || (rec->core.tid != rec->core.mtid))) continue;
+@@ -234,7 +234,7 @@
+ 	  // Fragment coverage
+ 	  int32_t midPoint = rec->core.pos + halfAlignmentLength(rec);
+ 	  if (rec->core.flag & BAM_FPAIRED) {
+-	    std::size_t seed = hash_sr(rec);
++	    ReadId seed = hash_sr(rec);
+ 	    
+ 	    // Clean-up the read store for identical alignment positions
+ 	    if (rec->core.pos > lastAlignedPos) {
+@@ -245,12 +245,12 @@
+ 	    if (_firstPairObs(rec, lastAlignedPosReads)) {
+ 	      // First read
+ 	      lastAlignedPosReads.insert(seed);
+-	      std::size_t hv = hash_pair(rec);
++	      ReadId hv = hash_pair(rec);
+ 	      mateMap[hv] = true;
+ 	      continue;
+ 	    } else {
+ 	      // Second read
+-	      std::size_t hv = hash_pair_mate(rec);
++	      ReadId hv = hash_pair_mate(rec);
+ 	      auto itMM = mateMap.find(hv);
+ 	      if ((itMM == mateMap.end()) || (!itMM->second)) continue; // Mate discarded
+ 	      mateMap.erase(itMM);
+--- a/src/coverage.h
++++ b/src/coverage.h
+@@ -386,7 +386,7 @@
+     ThreadPool pool(c.maxThreads);
+     for(unsigned int file_c = 0; file_c < c.files.size(); ++file_c) {
+       // Pair clip and qualities
+-      typedef boost::unordered_map<std::size_t, std::pair<bool, uint8_t>> TClipQual;
++      typedef boost::unordered_map<ReadId, std::pair<bool, uint8_t>> TClipQual;
+       TClipQual cliptra;
+       
+       // Iterate chromosomes
+@@ -445,7 +445,7 @@
+ 	hts_itr_t* iter = sam_itr_queryi(idx[file_c], refIndex, 0, hdr[file_c]->target_len[refIndex]);
+ 	bam1_t* rec = bam_init1();
+ 	int32_t lastAlignedPos = 0;
+-	std::unordered_set<std::size_t> lastAlignedPosReads;
++	std::unordered_set<ReadId> lastAlignedPosReads;
+ 
+ 	// Job processing for multi-threading
+ 	std::vector<AlignJob> jobBuf;
+@@ -606,12 +606,12 @@
+ 	  if (_firstPairObs(rec, lastAlignedPosReads)) {
+ 	    // First read
+ 	    lastAlignedPosReads.insert(hash_string(bam_get_qname(rec)));
+-	    std::size_t hv = hash_pair(rec);
++	    ReadId hv = hash_pair(rec);
+ 	    if (rec->core.tid == rec->core.mtid) clip[hv] = std::make_pair(hasSoftClip, rec->core.qual);
+ 	    else cliptra[hv] = std::make_pair(hasSoftClip, rec->core.qual);
+ 	  } else {
+ 	    // Second read
+-	    std::size_t hv = hash_pair_mate(rec);
++	    ReadId hv = hash_pair_mate(rec);
+ 	    uint8_t pairQuality = 0;
+ 	    bool pairClip = false;
+ 	    if (rec->core.tid == rec->core.mtid) {
+--- a/src/delly.h
++++ b/src/delly.h
+@@ -139,7 +139,7 @@
+       
+       // SR Store
+       {
+-	typedef std::pair<int32_t, std::size_t> TPosRead;
++	typedef std::pair<int32_t, ReadId> TPosRead;
+ 	typedef boost::unordered_map<TPosRead, int32_t> TPosReadSV;
+ 	typedef std::vector<TPosReadSV> TGenomicPosReadSV;
+ 	TGenomicPosReadSV srStore(c.nchr, TPosReadSV());
+--- a/src/gaf.h
++++ b/src/gaf.h
+@@ -28,13 +28,13 @@
+     
+     char strand;
+     char hap;
+-    std::size_t seed;
++    ReadId seed;
+     std::vector<std::pair<bool, uint32_t> > path; // simplified path (forward, tid)
+     std::vector<int8_t> cigarop;
+     std::vector<uint32_t> cigarlen;
+ 
+     AlignRecord() : qlen(0), qstart(0), qend(0), plen(0), pstart(0), pend(0), matches(0), alignlen(0), mapq(0), strand('*'), hap('*'), seed(0) {}
+-    AlignRecord(int32_t const q, std::size_t const s) : qlen(0), qstart(q), qend(0), plen(0), pstart(0), pend(0), matches(0), alignlen(0), mapq(0), strand('*'), hap('*'), seed(s) {}
++    AlignRecord(int32_t const q, ReadId const s) : qlen(0), qstart(q), qend(0), plen(0), pstart(0), pend(0), matches(0), alignlen(0), mapq(0), strand('*'), hap('*'), seed(s) {}
+ 
+     bool operator<(const AlignRecord& s2) const {
+       return ((seed < s2.seed) || ((seed == s2.seed) && (qstart < s2.qstart)));
+@@ -92,7 +92,7 @@
+   }
+ 
+   inline bool
+-  parseAlignRecord(std::istream& instream, Graph const& g, AlignRecord& ar, std::string& qname, std::set<std::size_t>& validSR) {
++  parseAlignRecord(std::istream& instream, Graph const& g, AlignRecord& ar, std::string& qname, std::set<ReadId>& validSR) {
+     std::string gline;
+     if(std::getline(instream, gline)) {
+       if (!validSR.empty()) {
+@@ -150,7 +150,7 @@
+ 
+   inline bool
+   parseAlignRecord(std::istream& instream, Graph const& g, AlignRecord& ar, std::string& qname) {
+-    std::set<std::size_t> validSR;
++    std::set<ReadId> validSR;
+     return parseAlignRecord(instream, g, ar, qname, validSR);
+   }
+   
+--- a/src/gcbias.h
++++ b/src/gcbias.h
+@@ -291,14 +291,14 @@
+       TCoverage& covMap = (!c.basecov) ? covTot : cov;
+ 
+       // Mate map
+-      typedef boost::unordered_map<std::size_t, bool> TMateMap;
++      typedef boost::unordered_map<ReadId, bool> TMateMap;
+       TMateMap mateMap;
+       
+       // Parse BAM
+       hts_itr_t* iter = sam_itr_queryi(idx, refIndex, 0, hdr->target_len[refIndex]);
+       bam1_t* rec = bam_init1();
+       int32_t lastAlignedPos = 0;
+-      std::set<std::size_t> lastAlignedPosReads;
++      std::set<ReadId> lastAlignedPosReads;
+       while (sam_itr_next(samfile, iter, rec) >= 0) {
+ 	if (rec->core.flag & (BAM_FSECONDARY | BAM_FQCFAIL | BAM_FDUP | BAM_FSUPPLEMENTARY | BAM_FUNMAP)) continue;
+ 	if ((rec->core.flag & BAM_FPAIRED) && ((rec->core.flag & BAM_FMUNMAP) || (rec->core.tid != rec->core.mtid))) continue;
+@@ -319,12 +319,12 @@
+ 	  if ((rec->core.pos < rec->core.mpos) || ((rec->core.pos == rec->core.mpos) && (lastAlignedPosReads.find(hash_string(bam_get_qname(rec))) == lastAlignedPosReads.end()))) {
+ 	    // First read
+ 	    lastAlignedPosReads.insert(hash_string(bam_get_qname(rec)));
+-	    std::size_t hv = hash_pair(rec);
++	    ReadId hv = hash_pair(rec);
+ 	    mateMap[hv]= true;
+ 	    continue;
+ 	  } else {
+ 	    // Second read
+-	    std::size_t hv = hash_pair_mate(rec);
++	    ReadId hv = hash_pair_mate(rec);
+ 	    if ((mateMap.find(hv) == mateMap.end()) || (!mateMap[hv])) continue; // Mate discarded
+ 	    mateMap[hv] = false;
+ 	  }
+--- a/src/junction.h
++++ b/src/junction.h
+@@ -21,7 +21,7 @@
+ 
+   template<typename TReadBp>
+   inline void
+-    _insertJunction(TReadBp& readBp, std::size_t const seed, bam1_t* rec, int32_t const rp, int32_t const sp, bool const scleft) {
++    _insertJunction(TReadBp& readBp, ReadId const seed, bam1_t* rec, int32_t const rp, int32_t const sp, bool const scleft) {
+     bool fw = true;
+     if (rec->core.flag & BAM_FREVERSE) fw = false;
+     int32_t readStart = rec->core.pos;
+@@ -283,7 +283,7 @@
+   inline void
+   bridgeInsertions(TReadBp const& readBp, std::vector<std::vector<SRBamRecord> >& br) {
+     // Insertion map
+-    std::unordered_set<std::size_t> readIds;
++    std::unordered_set<ReadId> readIds;
+     typedef std::pair<uint32_t, uint32_t> TRefCoord;
+     typedef std::map<TRefCoord, int32_t> TPosInsMap;
+     TPosInsMap pins;
+@@ -318,7 +318,7 @@
+ 
+   template<typename TConfig, typename TValidRegion, typename TReadBp>
+   inline void
+-  findJunctions(TConfig const& c, TValidRegion const& validRegions, TReadBp& readBp, std::set<size_t>& validSR) {
++  findJunctions(TConfig const& c, TValidRegion const& validRegions, TReadBp& readBp, std::set<ReadId>& validSR) {
+     typedef typename TValidRegion::value_type TChrIntervals;
+ 
+     // Open file handles
+@@ -353,7 +353,7 @@
+ 	    if (rec->core.flag & (BAM_FQCFAIL | BAM_FDUP | BAM_FUNMAP)) continue;
+ 	    if ((rec->core.qual < c.minMapQual) || (rec->core.tid<0)) continue;
+ 
+-	    std::size_t seed = hash_lr(rec);
++	    ReadId seed = hash_lr(rec);
+ 	    if ((!validSR.empty()) && (validSR.find(seed) == validSR.end())) continue;
+ 	    //std::cerr << bam_get_qname(rec) << '\t' << seed << std::endl;
+ 	    uint32_t rp = rec->core.pos; // reference pointer
+@@ -476,10 +476,10 @@
+ 
+   template<typename TConfig, typename TValidRegions, typename TSvtSRBamRecord>
+   inline void
+-  _findSRBreakpoints(TConfig const& c, TValidRegions const& validRegions, TSvtSRBamRecord& srBR, std::set<size_t>& validSR) {
++  _findSRBreakpoints(TConfig const& c, TValidRegions const& validRegions, TSvtSRBamRecord& srBR, std::set<ReadId>& validSR) {
+     // Breakpoints
+     typedef std::vector<Junction> TJunctionVector;
+-    typedef boost::unordered_map<std::size_t, TJunctionVector> TReadBp;
++    typedef boost::unordered_map<ReadId, TJunctionVector> TReadBp;
+     TReadBp readBp;
+     findJunctions(c, validRegions, readBp, validSR);
+     fetchSVs(c, readBp, srBR);
+@@ -488,7 +488,7 @@
+   template<typename TConfig, typename TValidRegions, typename TSvtSRBamRecord>
+   inline void
+   _findSRBreakpoints(TConfig const& c, TValidRegions const& validRegions, TSvtSRBamRecord& srBR) {
+-    std::set<size_t> validSR;
++    std::set<ReadId> validSR;
+     _findSRBreakpoints(c, validRegions, srBR, validSR);
+   }
+ 
+@@ -505,7 +505,7 @@
+     if (c.hasAltFile) {
+ 
+       // Insert all split-reads
+-      std::set<std::size_t> validSR;
++      std::set<ReadId> validSR;
+       for(uint32_t svt = 0; svt < srBR.size(); ++svt) {
+ 	for(uint32_t i = 0; i < srBR[svt].size(); ++i) validSR.insert(srBR[svt][i].id);
+       }
+@@ -554,7 +554,7 @@
+ 	}
+ 
+ 	// Update valid SR set
+-	std::set<std::size_t> newValidSR;
++	std::set<ReadId> newValidSR;
+ 	for(uint32_t svt = 0; svt < altSR.size(); ++svt) {
+ 	  //std::cerr << '[' << boost::posix_time::to_simple_string(boost::posix_time::second_clock::local_time()) << "] " << "SVT Size: " << svt << ',' << altSR[svt].size() << std::endl;
+ 	  if (altSR[svt].empty()) continue;
+@@ -630,7 +630,7 @@
+     std::cerr << "qname\tid\tchr1\tpos1\tchr2\tpos2\tsvtype\tct\tqual\tseqpos\tinslen" << std::endl;
+ 
+     // Hash reads
+-    typedef boost::unordered_map<std::size_t, std::string> THashMap;
++    typedef boost::unordered_map<ReadId, std::string> THashMap;
+     THashMap hm;
+     typedef std::vector<samFile*> TSamFile;
+     typedef std::vector<hts_idx_t*> TIndex;
+@@ -648,7 +648,7 @@
+ 	bam1_t* rec = bam_init1();
+ 	while (sam_itr_next(samfile[file_c], iter, rec) >= 0) {
+ 	  if (rec->core.flag & (BAM_FQCFAIL | BAM_FDUP | BAM_FUNMAP)) continue;
+-	  std::size_t seed;
++	  ReadId seed;
+ 	  if (longread) seed = hash_lr(rec);
+ 	  else seed = hash_sr(rec);
+ 	  std::string qname = bam_get_qname(rec);
+@@ -686,7 +686,7 @@
+     std::cerr << "chr1\tpos1\tchr2\tpos2\tsvtype\tct\tinslen\tpeSupport\tsrSupport" << std::endl;
+     
+     // Hash reads
+-    typedef boost::unordered_map<std::size_t, std::string> THashMap;
++    typedef boost::unordered_map<ReadId, std::string> THashMap;
+     THashMap hm;
+     typedef std::vector<samFile*> TSamFile;
+     typedef std::vector<hts_idx_t*> TIndex;
+@@ -704,7 +704,7 @@
+ 	bam1_t* rec = bam_init1();
+ 	while (sam_itr_next(samfile[file_c], iter, rec) >= 0) {
+ 	  if (rec->core.flag & (BAM_FQCFAIL | BAM_FDUP | BAM_FUNMAP)) continue;
+-	  std::size_t seed;
++	  ReadId seed;
+ 	  if (longread) seed = hash_lr(rec);
+ 	  else seed = hash_sr(rec);
+ 	  std::string qname = bam_get_qname(rec);
+--- a/src/pangenome.h
++++ b/src/pangenome.h
+@@ -30,7 +30,7 @@
+ 
+   template<typename TReadBp>
+   inline void
+-  _insertGraphJunction(TReadBp& readBp, std::size_t const seed, AlignRecord const& ar, uint32_t const pathidx, int32_t const rp, int32_t const sp, bool const scleft) {
++  _insertGraphJunction(TReadBp& readBp, ReadId const seed, AlignRecord const& ar, uint32_t const pathidx, int32_t const rp, int32_t const sp, bool const scleft) {
+     typedef typename TReadBp::mapped_type TJunctionVector;
+ 
+     bool fw = ar.path[pathidx].first;
+@@ -45,7 +45,7 @@
+   
+   template<typename TConfig, typename TReadBp>
+   inline bool
+-  findGraphJunctions(TConfig& c, Graph const& g, TReadBp& readBp, std::set<std::size_t>& validSR) {
++  findGraphJunctions(TConfig& c, Graph const& g, TReadBp& readBp, std::set<ReadId>& validSR) {
+     boost::posix_time::ptime now = boost::posix_time::second_clock::local_time();
+     std::cerr << '[' << boost::posix_time::to_simple_string(now) << "] " << "Split-read scanning" << std::endl;
+     
+@@ -221,10 +221,10 @@
+ 
+   template<typename TConfig, typename TSvtSRBamRecord>
+   inline void
+-  _findGraphSRBreakpoints(TConfig const& c, Graph const& g, TSvtSRBamRecord& srBR, std::set<std::size_t>& validSR) {
++  _findGraphSRBreakpoints(TConfig const& c, Graph const& g, TSvtSRBamRecord& srBR, std::set<ReadId>& validSR) {
+     // Breakpoints
+     typedef std::vector<Junction> TJunctionVector;
+-    typedef boost::unordered_map<std::size_t, TJunctionVector> TReadBp;
++    typedef boost::unordered_map<ReadId, TJunctionVector> TReadBp;
+     TReadBp readBp;
+     findGraphJunctions(c, g, readBp, validSR);
+     fetchSVs(c, readBp, srBR);
+@@ -239,7 +239,7 @@
+     for(typename Graph::TSegmentIdMap::const_iterator it = g.smap.begin(); it != g.smap.end(); ++it) idSegment[it->second] = it->first;
+ 
+     // Hash reads
+-    typedef boost::unordered_map<std::size_t, std::string> THashMap;
++    typedef boost::unordered_map<ReadId, std::string> THashMap;
+     THashMap hm;
+     for(unsigned int file_c = 0; file_c < c.files.size(); ++file_c) {
+ 
+--- a/src/scan.h
++++ b/src/scan.h
+@@ -146,14 +146,14 @@
+       if (c.basecov) covUniq.resize(hdr->target_len[refIndex], 0);
+ 
+       // Mate map
+-      typedef boost::unordered_map<std::size_t, bool> TMateMap;
++      typedef boost::unordered_map<ReadId, bool> TMateMap;
+       TMateMap mateMap;
+ 
+       // Count reads
+       hts_itr_t* iter = sam_itr_queryi(idx, refIndex, 0, hdr->target_len[refIndex]);
+       bam1_t* rec = bam_init1();
+       int32_t lastAlignedPos = 0;
+-      std::set<std::size_t> lastAlignedPosReads;
++      std::set<ReadId> lastAlignedPosReads;
+       while (sam_itr_next(samfile, iter, rec) >= 0) {
+ 	if (rec->core.flag & (BAM_FSECONDARY | BAM_FQCFAIL | BAM_FDUP | BAM_FSUPPLEMENTARY | BAM_FUNMAP)) continue;
+ 	if ((rec->core.flag & BAM_FPAIRED) && ((rec->core.flag & BAM_FMUNMAP) || (rec->core.tid != rec->core.mtid))) continue;
+@@ -173,12 +173,12 @@
+ 	  if ((rec->core.pos < rec->core.mpos) || ((rec->core.pos == rec->core.mpos) && (lastAlignedPosReads.find(hash_string(bam_get_qname(rec))) == lastAlignedPosReads.end()))) {
+ 	    // First read
+ 	    lastAlignedPosReads.insert(hash_string(bam_get_qname(rec)));
+-	    std::size_t hv = hash_pair(rec);
++	    ReadId hv = hash_pair(rec);
+ 	    mateMap[hv] = true;
+ 	    continue;
+ 	  } else {
+ 	    // Second read
+-	    std::size_t hv = hash_pair_mate(rec);
++	    ReadId hv = hash_pair_mate(rec);
+ 	    if ((mateMap.find(hv) == mateMap.end()) || (!mateMap[hv])) continue; // Mate discarded
+ 	    mateMap[hv] = false;
+ 	  }
+--- a/src/shortpe.h
++++ b/src/shortpe.h
+@@ -108,7 +108,7 @@
+ 	    if (!hits[rec->core.pos]) continue;
+ 
+ 	    // Valid split-read
+-	    std::size_t seed = hash_sr(rec);
++	    ReadId seed = hash_sr(rec);
+ 	    typename TPosReadSV::const_iterator it = srStore[refIndex].find(std::make_pair(rec->core.pos, seed));
+ 	    if (it != srStore[refIndex].end()) {
+ 	      int32_t svid = it->second;
+@@ -319,12 +319,12 @@
+       futures.push_back(pool.enqueue([&, file_c]() {
+ 	// Inter-chromosomal mate map and alignment length
+ 	typedef std::pair<uint8_t, int32_t> TQualLen;
+-	typedef boost::unordered_map<std::size_t, TQualLen> TMateMap;
++	typedef boost::unordered_map<ReadId, TQualLen> TMateMap;
+ 	TMateMap matetra;
+ 
+ 	// Split-read junctions
+ 	typedef std::vector<Junction> TJunctionVector;
+-	typedef boost::unordered_map<std::size_t, TJunctionVector> TReadBp;
++	typedef boost::unordered_map<ReadId, TJunctionVector> TReadBp;
+ 	TReadBp readBp;
+ 	
+ 	// Iterate all chromosomes for that sample
+@@ -350,12 +350,12 @@
+ 	    hts_itr_t* iter = sam_itr_queryi(idx[file_c], refIndex, vRIt->lower(), vRIt->upper());
+ 	    bam1_t* rec = bam_init1();
+ 	    int32_t lastAlignedPos = 0;
+-	    std::unordered_set<std::size_t> lastAlignedPosReads;
++	    std::unordered_set<ReadId> lastAlignedPosReads;
+ 	    while (sam_itr_next(samfile[file_c], iter, rec) >= 0) {
+ 	      if (rec->core.flag & (BAM_FQCFAIL | BAM_FDUP | BAM_FUNMAP)) continue;
+ 	      if ((rec->core.qual < c.minMapQual) || (rec->core.tid<0)) continue;
+ 	      
+-	      std::size_t seed = hash_sr(rec);
++	      ReadId seed = hash_sr(rec);
+ 	      // SV detection using single-end read
+ 	      uint32_t rp = rec->core.pos; // reference pointer
+ 	      uint32_t sp = 0; // sequence pointer
+@@ -417,12 +417,12 @@
+ 		if (_firstPairObs(rec, lastAlignedPosReads)) {
+ 		  // First read
+ 		  lastAlignedPosReads.insert(seed);
+-		  std::size_t hv = hash_pair(rec);
++		  ReadId hv = hash_pair(rec);
+ 		  if (_translocation(svt)) matetra[hv]= std::make_pair((uint8_t) rec->core.qual, alignmentLength(rec));
+ 		  else mateMap[hv]= std::make_pair((uint8_t) rec->core.qual, alignmentLength(rec));
+ 		} else {
+ 		  // Second read
+-		  std::size_t hv = hash_pair_mate(rec);
++		  ReadId hv = hash_pair_mate(rec);
+ 		  int32_t alenmate = 0;
+ 		  uint8_t pairQuality = 0;
+ 		  if (_translocation(svt)) {
+--- a/src/tags.h
++++ b/src/tags.h
+@@ -1,5 +1,7 @@
+ #ifndef TAGS_H
+ #define TAGS_H
++
++#include "read_identity.h"
+ 
+ namespace torali {
+ 
+@@ -76,9 +78,9 @@
+     int32_t inslen;
+     int32_t svid;
+     int32_t primaryChr;
+-    std::size_t id;
++    ReadId id;
+         
+-    SRBamRecord(int32_t const c, int32_t const p, int32_t const c2, int32_t const p2, int32_t const rst, int32_t const sst, int32_t const qval, int32_t const il, std::size_t const idval) : chr(c), pos(p), chr2(c2), pos2(p2), rstart(rst), sstart(sst), qual(qval), inslen(il), svid(-1), primaryChr(-1), id(idval) {}
++    SRBamRecord(int32_t const c, int32_t const p, int32_t const c2, int32_t const p2, int32_t const rst, int32_t const sst, int32_t const qval, int32_t const il, ReadId const idval) : chr(c), pos(p), chr2(c2), pos2(p2), rstart(rst), sstart(sst), qual(qval), inslen(il), svid(-1), primaryChr(-1), id(idval) {}
+ 
+     bool operator<(const SRBamRecord& sv2) const {
+       if (chr != sv2.chr) return (chr < sv2.chr);
+--- a/src/tegua.h
++++ b/src/tegua.h
+@@ -114,7 +114,7 @@
+      TVariants svc;
+ 
+      // Split-read store
+-     typedef std::pair<int32_t, std::size_t> TPosRead;
++     typedef std::pair<int32_t, ReadId> TPosRead;
+      typedef std::vector<SeqSlice> TSvPosVector;
+      typedef boost::unordered_map<TPosRead, TSvPosVector> TPosReadSV;
+      typedef std::vector<TPosReadSV> TGenomicPosReadSV;
+--- a/src/trdiscover.h
++++ b/src/trdiscover.h
+@@ -26,7 +26,7 @@
+     int32_t qa;
+     int32_t qb;
+     uint32_t file;
+-    std::size_t id;
++    ReadId id;
+     std::string seq;
+   };
+ 
+@@ -552,7 +552,7 @@
+     if (l.alleles.empty()) return;
+     if (l.we - l.ws > c.indelsize) return;
+     std::vector<StructuralVariantRecord> rec;
+-    std::set<std::size_t> alleleReads;
++    std::set<ReadId> alleleReads;
+     for(uint32_t a = 0; a < l.alleles.size(); ++a) {
+       ++nCalled;
+       StructuralVariantRecord sv;
+@@ -613,18 +613,18 @@
+       }
+     }
+ 
+-    std::map<int32_t, std::set<std::size_t> > memberReads;
+-    for(uint32_t m = 0; m < l.members.size(); ++m) memberReads[l.members[m]] = std::set<std::size_t>();
++    std::map<int32_t, std::set<ReadId> > memberReads;
++    for(uint32_t m = 0; m < l.members.size(); ++m) memberReads[l.members[m]] = std::set<ReadId>();
+     for(typename TSRStore::const_iterator it = srStoreChr.begin(); it != srStoreChr.end(); ++it) {
+       for(uint32_t k = 0; k < it->second.size(); ++k) {
+-	typename std::map<int32_t, std::set<std::size_t> >::iterator mr = memberReads.find(it->second[k].svid);
++	typename std::map<int32_t, std::set<ReadId> >::iterator mr = memberReads.find(it->second[k].svid);
+ 	if (mr != memberReads.end()) mr->second.insert(it->first.second);
+       }
+     }
+-    for(typename std::map<int32_t, std::set<std::size_t> >::const_iterator mr = memberReads.begin(); mr != memberReads.end(); ++mr) {
++    for(typename std::map<int32_t, std::set<ReadId> >::const_iterator mr = memberReads.begin(); mr != memberReads.end(); ++mr) {
+       if (mr->second.empty()) continue;
+       uint32_t hit = 0;
+-      for(std::set<std::size_t>::const_iterator ri = mr->second.begin(); ri != mr->second.end(); ++ri) {
++      for(std::set<ReadId>::const_iterator ri = mr->second.begin(); ri != mr->second.end(); ++ri) {
+ 	if (alleleReads.find(*ri) != alleleReads.end()) ++hit;
+       }
+       if ((2 * hit >= mr->second.size()) && (svs[mr->first].srSupport > 0)) {
+--- a/src/util.h
++++ b/src/util.h
+@@ -535,46 +535,44 @@
+     }
+   }
+ 
+-  inline std::size_t hash_pair(bam1_t* rec) {
+-    std::size_t seed = hash_string(bam_get_qname(rec));
+-    boost::hash_combine(seed, rec->core.tid);
+-    boost::hash_combine(seed, rec->core.pos);
+-    boost::hash_combine(seed, rec->core.mtid);
+-    boost::hash_combine(seed, rec->core.mpos);
++  inline ReadId hash_pair(bam1_t* rec) {
++    ReadId seed = hash_string(bam_get_qname(rec));
++    read_identity_combine(seed, rec->core.tid);
++    read_identity_combine(seed, rec->core.pos);
++    read_identity_combine(seed, rec->core.mtid);
++    read_identity_combine(seed, rec->core.mpos);
+     return seed;
+   }
+ 
+-  inline std::size_t hash_pair_mate(bam1_t* rec) {
+-    std::size_t seed = hash_string(bam_get_qname(rec));
+-    boost::hash_combine(seed, rec->core.mtid);
+-    boost::hash_combine(seed, rec->core.mpos);
+-    boost::hash_combine(seed, rec->core.tid);
+-    boost::hash_combine(seed, rec->core.pos);
++  inline ReadId hash_pair_mate(bam1_t* rec) {
++    ReadId seed = hash_string(bam_get_qname(rec));
++    read_identity_combine(seed, rec->core.mtid);
++    read_identity_combine(seed, rec->core.mpos);
++    read_identity_combine(seed, rec->core.tid);
++    read_identity_combine(seed, rec->core.pos);
+     return seed;
+   }
+ 
+-  inline std::size_t hash_sr(bam1_t* rec) {
++  inline ReadId hash_sr(bam1_t* rec) {
+     const char* q = bam_get_qname(rec);
+-    std::size_t seed = hash_string(q);
++    ReadId seed = hash_string(q);
+     std::string_view qn(q);
+-    std::size_t prehash = boost::hash_range(qn.begin(), qn.end());
+-    boost::hash_combine(seed, prehash);
++    ReadId prehash = read_identity_string(qn);
++    read_identity_combine(seed, prehash);
+     if ((rec->core.flag & BAM_FREAD1) && (seed > 0)) --seed;
+     return seed;
+   }
+ 
+-  inline std::size_t hash_lr(bam1_t* rec) {
+-    boost::hash<std::string> string_hash;
++  inline ReadId hash_lr(bam1_t* rec) {
+     std::string qname = bam_get_qname(rec);
+-    std::size_t seed = hash_string(qname.c_str());
+-    boost::hash_combine(seed, string_hash(qname));
++    ReadId seed = hash_string(qname.c_str());
++    read_identity_combine(seed, read_identity_string(qname));
+     return seed;
+   }
+ 
+-  inline std::size_t hash_lr(std::string const& qname) {
+-    boost::hash<std::string> string_hash;
+-    std::size_t seed = hash_string(qname.c_str());
+-    boost::hash_combine(seed, string_hash(qname));
++  inline ReadId hash_lr(std::string const& qname) {
++    ReadId seed = hash_string(qname.c_str());
++    read_identity_combine(seed, read_identity_string(qname));
+     return seed;
+   }
+ 
+--- /dev/null
++++ b/src/read_identity.h
+@@ -0,0 +1,63 @@
++// Fixed-width read identities for Delly's native and wasm32 builds.
++// String-range algorithm adapted from Boost.ContainerHash 1.87.0:
++// Copyright 2022 Peter Dimov. Distributed under the Boost Software License,
++// Version 1.0 (see the bundled Boost license).
++#ifndef DELLY_READ_IDENTITY_H
++#define DELLY_READ_IDENTITY_H
++
++#include <cstdint>
++#include <cstddef>
++#include <string_view>
++#include <type_traits>
++#include <boost/container_hash/detail/hash_mix.hpp>
++#include <boost/container_hash/detail/hash_range.hpp>
++#include <boost/container_hash/detail/mulx.hpp>
++
++namespace torali {
++  // These are identities, not container bucket hashes. A size_t would truncate
++  // them on wasm32 and conflate distinct reads during clustering/genotyping.
++  using ReadId = std::uint64_t;
++
++  template<typename T>
++  inline void read_identity_combine(ReadId& seed, T value) {
++    static_assert(std::is_integral<T>::value, "Read identity component must be integral");
++    static_assert(sizeof(T) <= sizeof(ReadId), "Read identity component exceeds 64 bits");
++    // Exact Boost 1.87 native 64-bit hash_combine for integral components,
++    // including sign extension of negative reference IDs and coordinates.
++    seed = boost::hash_detail::hash_mix_impl<64>::fn(
++      seed + UINT64_C(0x9e3779b9) + static_cast<ReadId>(value));
++  }
++
++  inline ReadId read_identity_string(std::string_view text) {
++    using boost::hash_detail::mulx;
++    using boost::hash_detail::read32le;
++    using boost::hash_detail::read64le;
++    char const* p = text.data();
++    std::size_t n = text.size();
++    ReadId const q = UINT64_C(0x9e3779b97f4a7c15);
++    ReadId const k = UINT64_C(0xdf442d22ce4859b9);
++    ReadId w = mulx(q, k);
++    ReadId h = w ^ static_cast<ReadId>(n);
++    while (n >= 8) {
++      ReadId v = read64le(p);
++      w += q;
++      h ^= mulx(v + w, k);
++      p += 8;
++      n -= 8;
++    }
++    ReadId v = 0;
++    if (n >= 4) {
++      v = (static_cast<ReadId>(read32le(p + n - 4)) << ((n - 4) * 8)) | read32le(p);
++    } else if (n >= 1) {
++      std::size_t const x1 = (n - 1) & 2;
++      std::size_t const x2 = n >> 1;
++      v = (static_cast<ReadId>(static_cast<unsigned char>(p[x1])) << (x1 * 8)) |
++          (static_cast<ReadId>(static_cast<unsigned char>(p[x2])) << (x2 * 8)) |
++          static_cast<ReadId>(static_cast<unsigned char>(p[0]));
++    }
++    w += q;
++    h ^= mulx(v + w, k);
++    return mulx(h + w, k);
++  }
++}
++#endif

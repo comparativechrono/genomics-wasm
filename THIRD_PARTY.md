@@ -90,6 +90,12 @@ directory under `tools/`.
 - minigraph: Heng Li and contributors; MIT. Source: https://github.com/lh3/minigraph
   Its standalone package includes the pinned upstream source, portability patch,
   zlib source and licence, and Emscripten runtime notices.
+- Delly: Tobias Rausch and contributors; BSD-3-Clause.
+  Source: https://github.com/dellytools/delly
+  Its package retains the pinned original source, portability patches, bundled
+  Edlib and arfer notices, Boost (BSL-1.0), HTSlib/htscodecs and compression-library
+  sources and notices. The read-identity patch includes adapted Boost hashing
+  code under the Boost Software License. Emscripten runtime notices are included.
 - kallisto: Nicolas Bray, Harold Pimentel, Páll Melsted, Lior Pachter and
   contributors; BSD-2-Clause. Source: https://github.com/pachterlab/kallisto
   Its package includes Bifrost and its bundled components, pinned zlib, their

@@ -1,0 +1,74 @@
+{
+  "cnv": [
+    {
+      "chrom": "chr1",
+      "copyNumber": 1,
+      "end": 180000,
+      "start": 140000
+    },
+    {
+      "chrom": "chr1",
+      "copyNumber": 3,
+      "end": 260000,
+      "start": 220000
+    }
+  ],
+  "observations": {
+    "assemblyAlignments": 8,
+    "cnvAlignments": 79720,
+    "controlAlignments": 22780,
+    "longAlignments": 1417,
+    "shortAlignments": 22819
+  },
+  "reference": {
+    "chr1": {
+      "length": 300000,
+      "sha256": "3e8635687284e6612231d3830c3a2e480b2d05d01ae14e364fea6f01c95c8f93"
+    },
+    "chr2": {
+      "length": 100000,
+      "sha256": "ac898404c0c07584ffbaf5b4ab871674f16dedb5eb8e2287750e8119e7a22a99"
+    }
+  },
+  "schema": 1,
+  "seed": 280221,
+  "synthetic": true,
+  "variants": [
+    {
+      "chrom": "chr1",
+      "end": 20503,
+      "length": 503,
+      "start": 20000,
+      "type": "DEL"
+    },
+    {
+      "chrom": "chr1",
+      "end": 50000,
+      "length": 103,
+      "sequence": "CCATCTTTTGTAACTAGTTTGCGACCGCCGACTGACACTCAACTTATGGAAGAGAGATCGCTATCGTGATGATCCCCGGCGCGTATTGGCCGTCACGCTCTAT",
+      "start": 50000,
+      "type": "INS"
+    },
+    {
+      "chrom": "chr1",
+      "end": 80000,
+      "length": 1000,
+      "start": 79000,
+      "type": "DUP"
+    },
+    {
+      "chrom": "chr1",
+      "chrom2": "chr2",
+      "end": 40000,
+      "start": 110000,
+      "type": "BND"
+    },
+    {
+      "chrom": "chr1",
+      "end": 126500,
+      "length": 6500,
+      "start": 120000,
+      "type": "INV"
+    }
+  ]
+}
